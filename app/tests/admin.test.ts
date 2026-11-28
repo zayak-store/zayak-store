@@ -80,6 +80,14 @@ describe('catalog edits', () => {
     expect((await visitorSees()).catalog.products.find((p: any) => p.id === 'tee').base).toBe(250)
   })
 
+  // orders are handed off to this number, so it matters as much as the prices
+  test('only the admin can change the WhatsApp number', async () => {
+    const change = `update settings set whatsapp = '200000000000' where id returning 1`
+    await expect(anon(() => db.query(change))).rejects.toThrow('permission denied')
+    expect((await user(() => db.query(change))).rows).toHaveLength(0)
+    expect((await db.query<any>('select whatsapp from settings')).rows[0].whatsapp).toBe('201017897896')
+  })
+
   test('the admin changes reach visitors', async () => {
     for (const edit of edits) expect((await admin(() => db.query(edit))).rows).toHaveLength(1)
     const { catalog, offers } = plain(await visitorSees()) as any
