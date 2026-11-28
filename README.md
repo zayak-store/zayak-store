@@ -2,7 +2,7 @@
 
 نسخة تجريبية من متجر زيّك: لبس وطباعة على الطلب في مصر.
 
-**الموقع:** https://gogo-ai-workflow.github.io/zayak-store/
+**الموقع:** https://zayak-store.github.io/zayak-store/
 
 - الصفحة ملف واحد: `index.html` (HTML + CSS + JavaScript من غير framework).
 - الـ 3D معمول بـ Three.js r128 (`vendor/three.min.js`، رخصة MIT). لو المتصفح مافيهوش WebGL بيرجع للعرض المسطح.
