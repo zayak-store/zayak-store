@@ -8,6 +8,7 @@
 const SUPABASE_URL = 'https://ymhsfvgdbypzuboegitg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_DbMGH0UjrlLf52kSzhVmqg_TVDIImAM';
 const API_TIMEOUT_MS = 15000;
+const UPLOAD_TIMEOUT_MS = 90000;
 const SESSION_KEY = 'zayak.session.v1';
 const REFRESH_MARGIN_MS = 60000;
 
@@ -37,6 +38,14 @@ async function apiRequest(path, options) {
 }
 
 const rpc = (name, args, options) => apiRequest('/rest/v1/rpc/' + name, Object.assign({ method: 'POST', json: args || {} }, options));
+
+/* Customers may only add files to the private "designs" folder; only the admin can read them. */
+async function uploadDesign(file, extension) {
+  const path = 'uploads/' + newId() + '.' + extension;
+  await apiRequest('/storage/v1/object/designs/' + path,
+    { method: 'POST', body: file, headers: { 'Content-Type': file.type }, timeout: UPLOAD_TIMEOUT_MS });
+  return path;
+}
 
 /* ---------- admin session ---------- */
 let session = null;   // kept in memory too, so sign-in works when storage is blocked

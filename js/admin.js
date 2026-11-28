@@ -4,11 +4,13 @@
    saved to the database; the database checks the admin role on each write.
    ===================================================================== */
 let adminTab = 'products';
-let stockProduct = 'tee';
 const ADMIN_TABS = ['products', 'stock', 'coupons', 'orders'];
 const emptyCoupon = () => ({ code: '', type: 'percent', value: '', start: '', end: '', limit: '', scope: 'all' });
 let newCoupon = emptyCoupon();
-let adminData = { coupons: null, failed: false };
+const ORDERS_SHOWN = 200;
+const FILE_LINK_SECONDS = 3600;
+const noAdminData = () => ({ coupons: null, orders: null, files: {}, failed: false });
+let adminData = noAdminData();
 
 function sw(id, checked, label, attrs) {
   return `<label class="switch" for="${id}"><input type="checkbox" id="${id}" ${attrs}${checked ? ' checked' : ''}><span class="tr"></span><span class="visually-hidden">${esc(label)}</span></label>`;
@@ -26,14 +28,34 @@ async function refreshAdmin() {
   await Promise.all([syncCatalog(), loadAdminData()]);
   renderAdmin();
 }
+async function loadCoupons() {
+  const rows = await adminRequest('/rest/v1/coupons?select=*&order=code');
+  return rows.map(r => readCoupon({
+    code: r.code, type: r.kind, value: r.value, start: r.starts_on, end: r.ends_on,
+    limit: r.max_uses || 0, used: r.used, active: r.active, scope: r.scope
+  })).filter(Boolean);
+}
+async function loadOrders() {
+  const rows = await adminRequest('/rest/v1/orders?select=*,order_items(*)&order=created_at.desc&limit=' + ORDERS_SHOWN);
+  return rows.map(readOrderRow);
+}
+/* Customer files are private: ask for links that work for an hour. */
+async function loadFileLinks(orders) {
+  const paths = Array.from(new Set(orders.flatMap(o => o.items.map(i => i.design.file)).filter(Boolean)));
+  if (!paths.length) return {};
+  try {
+    const signed = await adminRequest('/storage/v1/object/sign/designs', { method: 'POST', json: { expiresIn: FILE_LINK_SECONDS, paths } });
+    return Object.fromEntries(signed.filter(s => s.signedURL).map(s => [s.path, SUPABASE_URL + '/storage/v1' + s.signedURL]));
+  } catch (e) {
+    console.warn('file links failed', e);
+    return {};
+  }
+}
 async function loadAdminData() {
   try {
-    const rows = await adminRequest('/rest/v1/coupons?select=*&order=code');
-    const coupons = rows.map(r => readCoupon({
-      code: r.code, type: r.kind, value: r.value, start: r.starts_on, end: r.ends_on,
-      limit: r.max_uses || 0, used: r.used, active: r.active, scope: r.scope
-    })).filter(Boolean);
-    adminData = Object.assign({}, adminData, { coupons, failed: false });
+    const [coupons, orders] = await Promise.all([loadCoupons(), loadOrders()]);
+    const files = await loadFileLinks(orders);
+    adminData = { coupons, orders, files, failed: false };
   } catch (e) {
     adminData = Object.assign({}, adminData, { failed: true });
     adminFail(e, 'مقدرناش نجيب البيانات. اتأكد من النت.');
@@ -117,7 +139,8 @@ async function submitLogin(e) {
 }
 async function logOut() {
   await signOut();
-  adminData = { coupons: null, failed: false };
+  adminData = noAdminData();
+  mo = emptyManual();
   ADMIN_TABS.forEach(t => { $('#ap-' + t).innerHTML = ''; });
   renderAdmin();
   toast('خرجت من لوحة الأدمن.');
@@ -143,19 +166,8 @@ function renderAdminProducts() {
 }
 
 function renderAdminStock() {
-  const c = cat(), p = P(stockProduct) || c.products[0];
-  $('#ap-stock').innerHTML = `
-    <p class="notice" style="margin-top:16px">المخزون هنا لسه تجريبي وبيتحفظ على الجهاز ده بس. المخزون الحقيقي بحركاته (وارد، بيع، مرتجع) في المرحلة 4.</p>
-    <div class="field" style="max-width:280px;margin-top:16px"><label for="as-product">المنتج</label>
-      <select class="input" id="as-product" data-act="stockprod">${c.products.map(x => `<option value="${x.id}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
-    <p class="hint" style="margin-top:8px">أي خانة بصفر بتظهر في المتجر "خلص" ومتتختارش.</p>
-    ${p.fabrics.map(fid => `<h3>${esc(F(fid).name)}</h3>
-      <div class="table-wrap"><table><thead><tr><th>اللون</th>${c.sizes.map(s => `<th dir="ltr">${s}</th>`).join('')}</tr></thead><tbody>
-      ${c.colors.map(col => `<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${col.hex};margin-inline-end:6px;border:1px solid rgba(255,255,255,.3)"></span>${esc(col.name)}</td>
-        ${c.sizes.map(s => { const k = variantKey(p.id, fid, col.id, s), n = Number(store.stock[k]) || 0;
-          return `<td>${numIn('st-' + k.replace(/\|/g, '-'), n, F(fid).name + ' ' + col.name + ' ' + s, `data-act="stock" data-key="${k}"`, 'stock' + (n === 0 ? ' zero' : ''))}</td>`; }).join('')}
-      </tr>`).join('')}
-      </tbody></table></div>`).join('')}`;
+  $('#ap-stock').innerHTML = `<p class="notice" style="margin-top:16px">المخزون الحقيقي بحركاته (وارد، بيع سريع، مرتجع، جرد) جاي في المرحلة 4. لحد وقتها مفيش قطعة بتظهر "خلص" في المتجر: اقفل المنتج أو الخامة من "المنتجات والأسعار".</p>
+    <p class="hint" style="margin-top:8px">سجّلوا أي بيع خارجي في شيت (تاريخ، منتج، لون، مقاس، عدد، قناة) علشان يتدخل رصيد صحيح.</p>`;
 }
 
 function renderAdminCoupons() {
@@ -249,15 +261,8 @@ function onAdminChange(e) {
   const t = e.target, act = t.dataset.act;
   if (t.dataset.mo) { onManualChange(t); return; }
   if (!act) return;
-  if (act === 'stockprod') { stockProduct = t.value; renderAdmin(); return; }
   if (ADMIN_EDITS[act]) { onAdminEdit(t, ADMIN_EDITS[act]); return; }
-  if (act === 'ostatus') { changeStatus(t.dataset.id, t.value); return; }
-  if (act === 'stock') {
-    const n = Number(t.value);
-    if (t.value === '' || !Number.isInteger(n) || n < 0) { toast('اكتب رقم صحيح (صفر أو أكتر).', 'error'); t.value = Number(store.stock[t.dataset.key]) || 0; return; }
-    store.stock[t.dataset.key] = n; t.classList.toggle('zero', n === 0);
-    save(); refreshStorefront();
-  }
+  if (act === 'ostatus') changeStatus(t.dataset.id, t.value);
 }
 
 function onAdminInput(e) {

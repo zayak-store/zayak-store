@@ -294,9 +294,9 @@
           <label class="upload-drop" for="up-file">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#D6FF38" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
             <b>اختار صورة من جهازك</b>
-            <span class="hint">PNG بخلفية شفافة بيطلع أحسن. الصورة بتفضل على جهازك.</span>
+            <span class="hint">PNG بخلفية شفافة بيطلع أحسن، لحد 8 ميجا. الصورة بتترفع لما تضيف القطعة للسلة، ومحدش غيرنا بيشوفها.</span>
           </label>
-          <input type="file" id="up-file" accept="image/*" class="visually-hidden">
+          <input type="file" id="up-file" accept="image/png,image/jpeg,image/webp" class="visually-hidden">
           <p class="inline-note" id="up-status" aria-live="polite"></p>
         </div>
         <div class="tabpanel" role="tabpanel" id="tp-library" aria-labelledby="tab-library">
@@ -342,7 +342,7 @@
     <div class="admin-head">
       <div class="eyebrow">لوحة الأدمن</div>
       <h1>إدارة المتجر</h1>
-      <p class="notice admin-note">الأسعار والعروض والكوبونات بتتحفظ في قاعدة البيانات وبتظهر لكل الزوار.</p>
+      <p class="notice admin-note">الأسعار والعروض والكوبونات والطلبات محفوظة في قاعدة البيانات.</p>
     </div>
     <div id="admin-gate"></div>
     <div id="admin-body" hidden>
@@ -382,7 +382,7 @@
         <a href="#home" data-scroll="effects">أنواع الطباعة</a>
       </div>
     </div>
-    <p class="notice">نسخة تجريبية: الأسعار والمخزون أرقام تجريبية، والطلبات بتتحفظ على جهازك بس.</p>
+    <p class="notice">نسخة تجريبية: الأسعار أرقام تجريبية، وبنأكدها معاك على واتساب قبل أي دفع.</p>
     <div class="footer-bottom">
       <span>© زيّك 2026</span>
       <a href="#admin">لوحة الأدمن</a>
@@ -436,6 +436,7 @@
 <script src="vendor/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous"></script>
 <script src="js/pure.js"></script>
+<script src="js/order-data.js"></script>
 <script src="js/core.js"></script>
 <script src="js/garment.js"></script>
 <script src="js/ui.js"></script>

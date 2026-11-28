@@ -79,11 +79,7 @@ function readCoupon(c) {
 
 /* ---------- browser side ---------- */
 function useRemoteData(remote) {
-  // stock is still local (phase 4); new fabric/colour combinations get demo stock too
-  store = Object.assign({}, store, {
-    catalog: remote.catalog, offers: remote.offers,
-    stock: Object.assign(seedStock(remote.catalog), store.stock)
-  });
+  store = Object.assign({}, store, { catalog: remote.catalog, offers: remote.offers });
   if (remote.whatsapp) CONTACT = Object.assign({}, CONTACT, { whatsapp: remote.whatsapp });
 }
 

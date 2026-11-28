@@ -368,14 +368,19 @@ function onDesignKey(e) {
 }
 
 /* ---------- upload: object URL for the live preview, small data URL kept for the cart ---------- */
+const UPLOAD_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };  // what the database accepts
+const UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
+let addingToCart = false;
 function onUpload(e) {
   const file = e.target.files && e.target.files[0];
   const status = $('#up-status');
   if (!file) return;
-  if (!/^image\//.test(file.type)) { status.textContent = 'الملف ده مش صورة. اختار PNG أو JPG.'; status.className = 'inline-warn'; return; }
+  const refuse = message => { status.textContent = message; status.className = 'inline-warn'; e.target.value = ''; };
+  if (!UPLOAD_TYPES[file.type]) { refuse('اختار صورة PNG أو JPG أو WEBP.'); return; }
+  if (file.size > UPLOAD_MAX_BYTES) { refuse('الصورة أكبر من 8 ميجا. صغّرها وجرّب تاني.'); return; }
   if (dz.upload && dz.upload.url) { try { URL.revokeObjectURL(dz.upload.url); } catch (err) { /* ignore */ } }
   const url = URL.createObjectURL(file);
-  dz.upload = { url, thumb: null, name: file.name };
+  dz.upload = { url, thumb: null, name: file.name, file, path: '' };
   status.className = 'inline-note';
   status.textContent = 'تمام، التصميم على القطعة. اسحبه لو عايز تغيّر مكانه.';
   setDesign({ kind: 'upload', url, thumb: null });
@@ -511,22 +516,46 @@ function designLabel(d) {
   if (d.kind === 'manual') return 'تصميم متفق عليه';
   return '';
 }
-function onAddToCart() {
+/* The original file goes to the store once, the first time that picture is added to the cart. */
+async function sendUpload(upload) {
+  const btn = $('#add-btn'), label = btn.textContent;
+  addingToCart = true; btn.disabled = true; btn.textContent = 'بنرفع التصميم…';
+  try {
+    if (!upload.thumb) upload.thumb = await makeThumb(upload.url);
+    if (!upload.path) upload.path = await uploadDesign(upload.file, UPLOAD_TYPES[upload.file.type]);
+    return { kind: 'upload', url: upload.thumb || upload.url, file: upload.path };
+  } catch (e) {
+    console.warn('design upload failed', e);
+    return null;
+  } finally {
+    addingToCart = false; btn.disabled = false; btn.textContent = label;
+  }
+}
+function cartWarning() {
+  if (!productOk(dz.productId)) return 'القطعة دي مش متاحة دلوقتي. اختار قطعة تانية.';
+  if (stockOf(dz.productId, dz.fabricId, dz.colorId, dz.size) <= 0) return 'المقاس ده خلص. اختار مقاس أو لون تاني.';
+  if (dz.design && dz.design.kind === 'ai') return 'التصميم بالـ AI لسه مش متاح للطلب. اختار من المكتبة أو ارفع صورة.';
+  return stockProblem() || methodBlockReason(M(dz.methodId), methodCtx(), cat());
+}
+async function onAddToCart() {
+  if (addingToCart) return;
   normalizeDz();
   const warn = $('#dz-warn');
   warn.textContent = '';
-  if (!productOk(dz.productId)) { warn.textContent = 'القطعة دي مش متاحة دلوقتي. اختار قطعة تانية.'; return; }
-  if (stockOf(dz.productId, dz.fabricId, dz.colorId, dz.size) <= 0) { warn.textContent = 'المقاس ده خلص. اختار مقاس أو لون تاني.'; return; }
-  const sp = stockProblem();
-  if (sp) { warn.textContent = sp; $('#dz-qty').focus(); return; }
   if (dz.design && dz.design.kind === 'text' && !String(dz.design.text || '').trim()) { warn.textContent = 'اكتب النص اللي عايزه في خطوة 3، أو اختار تصميم من المكتبة.'; selectTab('text'); $('#txt-input').focus(); return; }
-  const why = methodBlockReason(M(dz.methodId), methodCtx(), cat());
+  const why = cartWarning();
   if (why) { warn.textContent = why; return; }
-  const design = designForCart();
+  // copy the choices now: the customer can keep editing while a picture uploads
   const config = dzConfig();
-  const side = dz.placements.indexOf('chest') === -1 && dz.placements.indexOf('back') !== -1 ? 'back' : 'front';
-  const preview = renderGarment({ productId: config.productId, colorId: config.colorId, side, design, placements: config.placements, printSize: config.printSize, scale: dz.scale, pos: dz.pos, rot: dz.rot, effect: config.methodId });
-  store.cart.push({ id: uid(), config, design, preview, layout: { scale: dz.scale, rot: dz.rot, pos: JSON.parse(JSON.stringify(dz.pos)) } });
+  const layout = { scale: dz.scale, rot: dz.rot, pos: JSON.parse(JSON.stringify(dz.pos)) };
+  let design = designForCart();
+  if (design && design.kind === 'upload') {
+    design = await sendUpload(dz.upload);
+    if (!design) { warn.textContent = 'الصورة مارفعتش. اتأكد من النت وجرّب تاني.'; return; }
+  }
+  const side = config.placements.indexOf('chest') === -1 && config.placements.indexOf('back') !== -1 ? 'back' : 'front';
+  const preview = renderGarment({ productId: config.productId, colorId: config.colorId, side, design, placements: config.placements, printSize: config.printSize, scale: layout.scale, pos: layout.pos, rot: layout.rot, effect: config.methodId });
+  store.cart.push({ id: uid(), config, design, preview, layout });
   save();
   flyToCart(preview);
   updateBadge(true);

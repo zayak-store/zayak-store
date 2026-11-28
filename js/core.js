@@ -30,16 +30,15 @@ function loadStore() {
   if (!raw) return seed;
   try {
     const s = JSON.parse(raw);
-    if (!s || !s.stock || !Array.isArray(s.orders) || !Array.isArray(s.cart)) return seed;
-    // prices, offers and coupons belong to the database, never to an old saved visit
-    const { catalog, offers, coupons, ...saved } = s;
-    return Object.assign(seed, saved);
+    if (!s || !Array.isArray(s.cart)) return seed;
+    // only the cart lives on the device; prices, coupons and orders belong to the database
+    return Object.assign(seed, { cart: s.cart, couponCode: s.couponCode || '', attempt: s.attempt || null });
   } catch (e) { return seed; }
 }
 let store = loadStore();
 let saveWarned = false;
 function save() {
-  const { catalog, offers, coupons, ...saved } = store;
+  const { catalog, offers, ...saved } = store;
   const ok = storage.set(STORE_KEY, JSON.stringify(saved));
   if (!ok && !saveWarned && storage.get(STORE_KEY) !== null) { saveWarned = true; toast('مقدرناش نحفظ على الجهاز (المساحة مليانة). التعديلات شغالة لحد ما تقفل الصفحة.', 'error'); }
 }
@@ -50,7 +49,8 @@ const P = id => findById(cat().products, id);
 const F = id => findById(cat().fabrics, id);
 const C = id => findById(cat().colors, id);
 const M = id => findById(cat().methods, id);
-const stockOf = (p, f, c, s) => Number(store.stock[variantKey(p, f, c, s)]) || 0;
+// Real counts arrive with the stock ledger (phase 4); until then nothing runs out.
+const stockOf = (productId, fabricId, colorId, size) => Infinity;
 const colorInStock = (p, f, c) => cat().sizes.some(s => stockOf(p, f, c, s) > 0);
 const fabricOk = (p, f) => { const fb = F(f); return !!fb && fb.available && cat().colors.some(c => colorInStock(p, f, c.id)); };
 const productOk = p => { const pr = P(p); return !!pr && pr.available && pr.fabrics.some(f => fabricOk(p, f)); };

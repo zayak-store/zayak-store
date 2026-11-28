@@ -76,32 +76,6 @@ function seedCatalog() {
   };
 }
 
-function variantKey(productId, fabricId, colorId, size) {
-  return productId + '|' + fabricId + '|' + colorId + '|' + size;
-}
-
-/* Deterministic pseudo-random 5..20 from a string, so the seed is stable. */
-function seedNumber(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return 5 + (Math.abs(h) % 16);
-}
-
-function seedStock(catalog) {
-  const stock = {};
-  catalog.products.forEach(p => p.fabrics.forEach(f => catalog.colors.forEach(c => catalog.sizes.forEach(s => {
-    const k = variantKey(p.id, f, c.id, s);
-    stock[k] = seedNumber(k);
-  }))));
-  // a few sold-out variants + one low-stock, so the "خلص" behaviour is visible
-  stock[variantKey('tee', 'light', 'olive', 'XXL')] = 0;
-  stock[variantKey('tee', 'light', 'beige', 'S')] = 0;
-  stock[variantKey('tee', 'light', 'black', 'M')] = 2;
-  stock[variantKey('oversize', 'heavy', 'grey', 'L')] = 0;
-  catalog.sizes.forEach(s => { stock[variantKey('hoodie', 'fur', 'white', s)] = 0; }); // whole colour out
-  return stock;
-}
-
 function seedOffers() {
   // one global offer slot: percent off everything or off one product
   return { active: true, pct: 10, scope: 'hoodie' };
@@ -229,31 +203,8 @@ function methodBlockReason(method, ctx, catalog) {
   return '';
 }
 
-function seedOrders(catalog, offers) {
-  const mk = (no, date, customer, items, payment, status) => {
-    const lines = items.map(it => {
-      const pr = computePrice(it.config, catalog, offers);
-      return Object.assign({}, it, { total: pr.total, unit: pr.unit });
-    });
-    const shipping = shippingFor(customer.gov, catalog);
-    const totals = computeCartTotals(lines, null, shipping);
-    return { id: 'ZK-' + no, date, customer, items: lines, coupon: null, payment, status,
-      subtotal: totals.subtotal, discount: 0, shipping, total: totals.total, source: 'store' };
-  };
-  return [
-    mk(1001, '2026-11-08', { name: 'منة خالد', phone: '01012345678', gov: 'القاهرة', address: 'مدينة نصر، شارع عباس العقاد', notes: '' },
-      [{ config: { productId: 'tee', fabricId: 'light', colorId: 'black', size: 'L', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 2 },
-         design: { kind: 'library', id: 'mood' } }], 'cod', 'shipped'),
-    mk(1002, '2026-11-11', { name: 'كريم سامي', phone: '01198765432', gov: 'الإسكندرية', address: 'سموحة، شارع فوزي معاذ', notes: 'لوجو فريق الكورة' },
-      [{ config: { productId: 'hoodie', fabricId: 'melton', colorId: 'navy', size: 'XL', methodId: 'emb', placements: ['chest'], printSize: 'A5', qty: 12 },
-         design: { kind: 'text', text: 'فريق السبت', font: 'alex', color: '#FFFFFF' } }], 'deposit', 'printing')
-  ];
-}
-
 function seedStore() {
-  const catalog = seedCatalog();
-  const offers = seedOffers();
-  return { catalog, stock: seedStock(catalog), offers, orders: seedOrders(catalog, offers), cart: [], nextOrderNo: 1003 };
+  return { catalog: seedCatalog(), offers: seedOffers(), cart: [] };
 }
 /* ==PURE-END== */
 

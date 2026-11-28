@@ -427,7 +427,7 @@ td .input.stock.zero { border-color: var(--danger); }
 .order-card .items .pv svg { width: 100%; height: 100%; }
 .status-pill { font-size: 12px; padding: 2px 10px; border-radius: 20px; border: 1px solid var(--line-strong); }
 .status-pill.new { background: var(--volt); color: var(--ink); border-color: var(--accent-line); }
-.status-pill.cancelled { color: var(--danger); border-color: var(--danger); }
+.status-pill.cancelled, .status-pill.returned { color: var(--danger); border-color: var(--danger); }
 .admin-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: end; }
 .admin-form .wide { grid-column: 1 / -1; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px; }

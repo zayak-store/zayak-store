@@ -6,11 +6,8 @@ let drawerView = 'cart';      // 'cart' | 'checkout' | 'done'
 let lastOrder = null;
 let drawerOpener = null;
 let couponMsg = '';
-const PAY_LABEL = { cod: 'كاش عند الاستلام', deposit: 'عربون 50% والباقي عند الاستلام', agreed: 'متفق عليه مع العميل' };
-const STATUSES = [
-  { id: 'new', name: 'جديد' }, { id: 'printing', name: 'بيتطبع' }, { id: 'shipped', name: 'اتشحن' },
-  { id: 'delivered', name: 'اتسلّم' }, { id: 'cancelled', name: 'ملغي' }
-];
+let sendingOrder = false;
+const TRIAL_NOTICE = 'نسخة تجريبية: الأسعار أرقام تجريبية، وبنأكدها معاك على واتساب قبل أي دفع.';
 
 function lineSummary(cfg) {
   const p = P(cfg.productId), f = F(cfg.fabricId), c = C(cfg.colorId), m = M(cfg.methodId);
@@ -21,7 +18,8 @@ function lineProblem(item) {
   const c = item.config, p = P(c.productId), f = F(c.fabricId), m = M(c.methodId);
   if (!p || !p.available) return 'القطعة دي بقت مش متاحة. شيلها من السلة.';
   if (!f || !f.available) return 'الخامة دي بقت مش متاحة. شيلها واختار خامة تانية.';
-  if (stockOf(c.productId, c.fabricId, c.colorId, c.size) <= 0) return 'المقاس واللون ده خلص. شيلها واختار مقاس تاني.';
+  if (item.design && item.design.kind === 'upload' && !item.design.file) return 'الصورة دي محتاجة تترفع. شيل القطعة وضيفها من المصمم تاني.';
+  if (item.design && item.design.kind === 'ai') return 'التصميم بالـ AI لسه مش متاح للطلب. شيل القطعة واختار تصميم تاني.';
   const why = m ? methodBlockReason(m, { fabricId: c.fabricId, colorId: c.colorId, qty: c.qty, designKind: item.design ? item.design.kind : 'none' }, cat()) : 'طريقة الطباعة مش موجودة.';
   return why ? 'الطباعة: ' + why : '';
 }
@@ -29,20 +27,6 @@ function cartLines() {
   return store.cart.map(item => {
     const pr = computePrice(item.config, cat(), store.offers);
     return { item, pr, productId: item.config.productId, total: pr ? pr.total : 0, problem: pr ? lineProblem(item) : 'المنتج ده مش موجود.' };
-  });
-}
-/* Aggregate stock check: pieces from stock (below bulk threshold) per variant must fit what's left. */
-function stockShortages(items) {
-  const need = {};
-  items.forEach(it => {
-    const c = it.config;
-    if (c.qty >= cat().bulkQty) return;
-    const k = variantKey(c.productId, c.fabricId, c.colorId, c.size);
-    need[k] = (need[k] || 0) + c.qty;
-  });
-  return Object.keys(need).filter(k => need[k] > (Number(store.stock[k]) || 0)).map(k => {
-    const [p, f, c, s] = k.split('|');
-    return (P(p) ? P(p).name : p) + ' ' + (C(c) ? C(c).name : c) + ' مقاس ' + s + ': المتاح ' + (Number(store.stock[k]) || 0) + ' والمطلوب ' + need[k];
   });
 }
 /* Coupons live in the database. Each code is asked for once per drawer visit. */
@@ -105,6 +89,9 @@ function openDrawer() {
   if (drawerView === 'done') drawerView = 'cart';
   forgetCoupons();
   renderDrawer();
+  showDrawer();
+}
+function showDrawer() {
   const bd = $('#backdrop'), d = $('#drawer');
   bd.hidden = false;
   d.setAttribute('aria-hidden', 'false');
@@ -182,21 +169,22 @@ function renderCheckout(body, foot) {
   body.innerHTML = `
     <button type="button" class="link-btn" id="back-to-cart">→ ارجع للسلة</button>
     <form id="co-form" class="form-grid" novalidate style="margin-top:8px">
-      <div class="field"><label for="co-name">الاسم</label><input class="input" id="co-name" autocomplete="name" value="${esc(prev.name)}" aria-describedby="co-name-err"><span class="err" id="co-name-err"></span></div>
+      <div class="field"><label for="co-name">الاسم</label><input class="input" id="co-name" autocomplete="name" maxlength="80" value="${esc(prev.name)}" aria-describedby="co-name-err"><span class="err" id="co-name-err"></span></div>
       <div class="field"><label for="co-phone">رقم الموبايل</label><input class="input num" id="co-phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" value="${esc(prev.phone)}" aria-describedby="co-phone-err"><span class="err" id="co-phone-err"></span></div>
       <div class="field"><label for="co-gov">المحافظة</label><select class="input" id="co-gov" aria-describedby="co-gov-err"><option value="">اختار المحافظة</option>${GOVERNORATES.map(g => `<option${prev.gov === g[0] ? ' selected' : ''}>${g[0]}</option>`).join('')}</select><span class="err" id="co-gov-err"></span></div>
-      <div class="field"><label for="co-address">العنوان بالتفصيل</label><textarea class="input" id="co-address" autocomplete="street-address" placeholder="المنطقة، الشارع، رقم العمارة والدور" aria-describedby="co-address-err">${esc(prev.address)}</textarea><span class="err" id="co-address-err"></span></div>
-      <div class="field"><label for="co-notes">ملاحظات (اختياري)</label><input class="input" id="co-notes" value="${esc(prev.notes)}"></div>
+      <div class="field"><label for="co-address">العنوان بالتفصيل</label><textarea class="input" id="co-address" autocomplete="street-address" maxlength="300" placeholder="المنطقة، الشارع، رقم العمارة والدور" aria-describedby="co-address-err">${esc(prev.address)}</textarea><span class="err" id="co-address-err"></span></div>
+      <div class="field"><label for="co-notes">ملاحظات (اختياري)</label><input class="input" id="co-notes" maxlength="500" value="${esc(prev.notes)}"></div>
       <fieldset class="pay-opt"><legend>طريقة الدفع</legend>
         <div class="method"><input type="radio" name="co-pay" id="co-pay-cod" value="cod"${deposit ? ' disabled' : ' checked'}><label for="co-pay-cod"><b>كاش عند الاستلام</b><span class="d">بتدفع للمندوب لما القطعة توصلك.</span>${deposit ? '<span class="why">مش متاح لأن في السلة تصميم خاص بيك.</span>' : ''}</label></div>
         <div class="method"><input type="radio" name="co-pay" id="co-pay-deposit" value="deposit"${deposit ? ' checked' : ''}><label for="co-pay-deposit"><b>عربون 50% إنستاباي أو محفظة</b><span class="d">والباقي عند الاستلام. هنبعتلك بيانات التحويل على واتساب.</span></label></div>
-        ${deposit ? '<p class="hint">التصميم المرفوع أو المكتوب أو المتولّد بيتطبع مخصوص ليك ومينفعش يترجع، عشان كده بنطلب عربون قبل الطباعة.</p>' : ''}
+        ${deposit ? '<p class="hint">التصميم المرفوع أو المكتوب بيتطبع مخصوص ليك ومينفعش يترجع، عشان كده بنطلب عربون قبل الطباعة.</p>' : ''}
       </fieldset>
       <div id="co-totals"></div>
-      <p class="notice">نسخة تجريبية: الأسعار والمخزون أرقام تجريبية، والطلبات بتتحفظ على جهازك بس.</p>
+      <p class="notice">${TRIAL_NOTICE}</p>
       <p class="err" id="co-form-err" role="alert"></p>
     </form>`;
   foot.innerHTML = `<button class="btn btn-volt btn-block" type="submit" form="co-form" id="co-submit">أكّد الطلب</button>`;
+  showSending();
   renderCheckoutTotals();
 }
 const checkoutDraft = { name: '', phone: '', gov: '', address: '', notes: '' };
@@ -216,39 +204,34 @@ function renderCheckoutTotals() {
   </div>`;
 }
 
-/* Shared by checkout and admin manual orders: id, stock decrement, coupon usage, persist. */
-function createOrder(customer, items, couponResult, payment, source) {
-  const lines = items.map(it => { const pr = computePrice(it.config, cat(), store.offers); return Object.assign({}, it, { total: pr.total, unit: pr.unit }); });
-  const shipping = shippingFor(customer.gov, cat());
-  const t = computeCartTotals(lines, couponResult, shipping);
-  const order = {
-    id: 'ZK-' + store.nextOrderNo, date: todayISO(), customer, items: lines,
-    coupon: couponResult && couponResult.ok ? couponResult.coupon.code : null, payment, status: 'new',
-    subtotal: t.subtotal, discount: t.discount, shipping: t.shipping, total: t.total, source
-  };
-  store.nextOrderNo += 1;
-  adjustStock(order, -1);
-  store.orders.push(order);
-  return order;
+/* ---------- sending the order: the database prices it again and answers with the real totals ---------- */
+function showSending() {
+  const b = $('#co-submit');
+  if (!b) return;
+  b.disabled = sendingOrder;
+  b.textContent = sendingOrder ? 'بنبعت الطلب…' : 'أكّد الطلب';
 }
-/* dir -1 takes pieces out of stock, +1 returns them (cancellation). Never below zero. */
-function adjustStock(order, dir) {
-  order.items.forEach(it => {
-    const c = it.config, k = variantKey(c.productId, c.fabricId, c.colorId, c.size);
-    store.stock[k] = Math.max(0, (Number(store.stock[k]) || 0) + dir * c.qty);
-  });
+/* One id per distinct order: sending the same cart again after a dropped connection cannot create it twice. */
+function requestIdFor(draft) {
+  const signature = JSON.stringify(draft);
+  if (!store.attempt || store.attempt.signature !== signature) { store.attempt = { signature, id: newId() }; save(); }
+  return store.attempt.id;
 }
-
-function submitCheckout(e) {
-  e.preventDefault();
-  const v = id => $('#' + id).value.trim();
-  const data = { name: v('co-name'), phone: normalizeDigits(v('co-phone')).replace(/[\s-]/g, ''), gov: v('co-gov'), address: v('co-address'), notes: v('co-notes') };
-  Object.assign(checkoutDraft, data);
+function checkoutProblems(data) {
   const errs = {};
   if (data.name.length < 2) errs['co-name'] = 'اكتب اسمك عشان المندوب يعرف يسأل عليك.';
   if (!isEgyptMobile(data.phone)) errs['co-phone'] = 'الرقم لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.';
   if (!data.gov) errs['co-gov'] = 'اختار المحافظة عشان نحسب الشحن.';
   if (data.address.length < 8) errs['co-address'] = 'اكتب العنوان بالتفصيل: المنطقة والشارع ورقم العمارة.';
+  return errs;
+}
+function submitCheckout(e) {
+  e.preventDefault();
+  if (sendingOrder) return;
+  const v = id => $('#' + id).value.trim();
+  const data = { name: v('co-name'), phone: normalizeDigits(v('co-phone')).replace(/[\s-]/g, ''), gov: v('co-gov'), address: v('co-address'), notes: v('co-notes') };
+  Object.assign(checkoutDraft, data);
+  const errs = checkoutProblems(data);
   ['co-name', 'co-phone', 'co-gov', 'co-address'].forEach(id => {
     $('#' + id + '-err').textContent = errs[id] || '';
     $('#' + id).setAttribute('aria-invalid', errs[id] ? 'true' : 'false');
@@ -260,43 +243,87 @@ function submitCheckout(e) {
   const lines = cartLines();
   const problem = lines.find(l => l.problem);
   if (problem) { formErr.textContent = 'فيه قطعة في السلة محتاجة تعديل: ' + problem.problem; return; }
-  const short = stockShortages(store.cart);
-  if (short.length) { formErr.textContent = 'الكمية أكتر من المتاح. ' + short.join('، ') + '. ارجع للسلة وقلّل الكمية.'; return; }
-  const deposit = needsDeposit(store.cart);
+  const cp = currentCoupon(lines);
+  if (cp && !cp.ok) {
+    formErr.textContent = cp.pending ? 'لسه بنتأكد من كود الخصم. استنى ثانية ودوس تأكيد.' : 'كود الخصم مش شغال: ' + cp.error + ' ارجع للسلة وشيله.';
+    return;
+  }
   const payEl = document.querySelector('input[name="co-pay"]:checked');
-  const payment = deposit ? 'deposit' : (payEl ? payEl.value : 'cod');
-  let cp = currentCoupon(lines);
-  if (cp && !cp.ok) { formErr.textContent = 'كود الخصم مش شغال: ' + cp.error + ' ارجع للسلة وشيله.'; return; }
-  const items = store.cart.map(i => ({ config: i.config, design: i.design, preview: i.preview }));
-  const order = createOrder(data, items, cp, payment, 'store');
-  store.cart = []; store.couponCode = ''; couponMsg = '';
+  const draft = {
+    items: store.cart.map(i => ({ config: i.config, design: i.design, layout: i.layout })),
+    customer: data, coupon: cp ? cp.coupon.code : '',
+    payment: needsDeposit(store.cart) ? 'deposit' : (payEl ? payEl.value : 'cod'),
+    expectedTotal: computeCartTotals(lines, cp, shippingFor(data.gov, cat())).total
+  };
+  sendOrder(draft, store.cart.map(i => i.id));
+}
+/* The names and prices the customer just agreed to, for the receipt and the WhatsApp message. */
+function receiptLines(items) {
+  return items.map(i => {
+    const p = P(i.config.productId), c = C(i.config.colorId), pr = computePrice(i.config, cat(), store.offers);
+    return { name: p ? p.name : '', detail: (c ? c.name : '') + '، مقاس ' + i.config.size, qty: i.config.qty, total: pr.total };
+  });
+}
+async function sendOrder(draft, sentIds) {
+  sendingOrder = true; showSending();
+  const lines = receiptLines(draft.items);
+  let summary;
+  try {
+    summary = await rpc('place_order', { payload: orderPayload(Object.assign({ requestId: requestIdFor(draft) }, draft)) });
+  } catch (e) {
+    console.warn('order was not accepted', e);
+    sendingOrder = false; showSending();
+    await refreshAfterRefusal(e);
+    const out = $('#co-form-err');
+    if (out && drawerIsOpen()) out.textContent = orderErrorText(e); else toast(orderErrorText(e), 'error');
+    return;
+  }
+  sendingOrder = false;
+  orderAccepted({ summary, customer: draft.customer, lines }, sentIds);
+}
+function orderAccepted(order, sentIds) {
+  lastOrder = order;
+  // anything added while the order was on its way stays in the cart
+  store.cart = store.cart.filter(i => sentIds.indexOf(i.id) === -1);
+  store.couponCode = ''; couponMsg = ''; store.attempt = null;
   Object.keys(checkoutDraft).forEach(k => { checkoutDraft[k] = ''; });
   save();
-  lastOrder = order; drawerView = 'done';
+  drawerView = 'done';
   updateBadge(false);
   renderDrawer();
-  refreshStorefront();
-  $('#drawer-close').focus();
+  if (drawerIsOpen()) $('#drawer-close').focus(); else showDrawer();
+}
+/* The database disagreed with the page: fetch what changed so the totals shown are current. */
+async function refreshAfterRefusal(e) {
+  const code = String(e.message || '').split(':')[0];
+  if (['price_changed', 'unavailable', 'method_rule', 'bad_coupon'].indexOf(code) === -1) return;
+  forgetCoupons();
+  await syncCatalog();
+  if (drawerIsOpen() && drawerView === 'checkout') renderCheckoutTotals();
 }
 
 function renderDone(body, foot) {
-  const o = lastOrder;
+  const o = lastOrder, s = o.summary;
+  const message = whatsappOrderText({ orderNo: s.order_no, name: o.customer.name, total: s.total, deposit: s.deposit_due,
+    lines: o.lines.map(l => l.name + ' × ' + l.qty + ' (' + l.detail + ')') });
+  const whatsapp = String(CONTACT.whatsapp || '').replace(/\D/g, '');
   body.innerHTML = `<div class="receipt">
     <p class="muted-l">رقم الطلب</p>
-    <p class="oid">${esc(o.id)}</p>
+    <p class="oid">${esc(orderNumber(s.order_no))}</p>
     <h3 style="margin-top:6px">شكراً يا ${esc(o.customer.name)}، طلبك وصل.</h3>
-    <p class="muted-l" style="margin-top:6px">هنكلمك على ${esc(o.customer.phone)} نأكد التفاصيل${o.payment === 'deposit' ? ' ونبعتلك بيانات تحويل العربون' : ''}.</p>
+    <p class="muted-l" style="margin-top:6px">هنكلمك على ${esc(o.customer.phone)} نأكد التفاصيل${s.payment === 'deposit' ? ' ونبعتلك بيانات تحويل العربون' : ''}.</p>
     <div style="margin-top:14px">
-      ${o.items.map(it => `<div class="pl"><span>${esc(P(it.config.productId) ? P(it.config.productId).name : '')} × ${it.config.qty}</span><span class="num">${fmt(it.total)}</span></div>`).join('')}
-      ${o.discount ? `<div class="pl minus"><span>كوبون ${esc(o.coupon)}</span><span class="num">−${fmt(o.discount)}</span></div>` : ''}
-      <div class="pl"><span>الشحن لـ${esc(o.customer.gov)}</span><span class="num">${fmt(o.shipping)}</span></div>
-      <div class="pl sum"><span>الإجمالي</span><span class="num">${fmt(o.total)}</span></div>
-      ${o.payment === 'deposit' ? `<div class="pl"><span>العربون</span><span class="num">${fmt(Math.ceil(o.total / 2))}</span></div>` : ''}
-      <div class="pl"><span>الدفع</span><span>${esc(PAY_LABEL[o.payment])}</span></div>
+      ${o.lines.map(l => `<div class="pl"><span>${esc(l.name)} × ${l.qty}</span><span class="num">${fmt(l.total)}</span></div>`).join('')}
+      ${s.discount ? `<div class="pl minus"><span>كوبون ${esc(s.coupon)}</span><span class="num">−${fmt(s.discount)}</span></div>` : ''}
+      <div class="pl"><span>الشحن لـ${esc(o.customer.gov)}</span><span class="num">${fmt(s.shipping)}</span></div>
+      <div class="pl sum"><span>الإجمالي</span><span class="num">${fmt(s.total)}</span></div>
+      ${s.deposit_due ? `<div class="pl"><span>العربون</span><span class="num">${fmt(s.deposit_due)}</span></div>` : ''}
+      <div class="pl"><span>الدفع</span><span>${esc(PAY_LABEL[s.payment] || '')}</span></div>
     </div>
   </div>
-  <p class="notice" style="margin-top:14px">نسخة تجريبية: الأسعار والمخزون أرقام تجريبية، والطلبات بتتحفظ على جهازك بس.</p>`;
-  foot.innerHTML = `<button class="btn btn-volt btn-block" type="button" data-close-drawer>تمام</button>`;
+  <p class="notice" style="margin-top:14px">${TRIAL_NOTICE}</p>`;
+  foot.innerHTML = (whatsapp ? `<a class="btn btn-volt btn-block" href="https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">ابعت الطلب على واتساب</a>` : '') +
+    '<button class="btn btn-plain btn-block" type="button" data-close-drawer>تمام</button>';
 }
 
 function setCartQty(id, n) {
@@ -343,7 +370,7 @@ function bindDrawer() {
   });
 }
 
-/* Called after admin edits / orders so every storefront surface reflects the new data. */
+/* Called after admin edits / a new catalog so every storefront surface reflects the new data. */
 function refreshStorefront() {
   renderCats();
   renderFx(false);
@@ -353,4 +380,3 @@ function refreshStorefront() {
   if (drawerIsOpen() && drawerView === 'cart') withFocusKept(renderDrawer);
   updateBadge(false);
 }
-
