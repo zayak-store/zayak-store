@@ -128,7 +128,7 @@ function readyGarment(designId, colorId, prevColorId) {
 }
 function renderReady() {
   const pr = computePrice(readyConfig(), cat(), store.offers);
-  $('#ready-grid').innerHTML = LIB.filter(d => d.ready).map((d, i) => {
+  $('#ready-grid').innerHTML = libShown().filter(d => d.ready).map((d, i) => {
     const col = READY_COLORS[i % READY_COLORS.length];
     const dots = READY_DOTS.concat(READY_DOTS.indexOf(col) === -1 ? [col] : []).map(cid => {
       const c = C(cid);

@@ -59,6 +59,14 @@ const productOk = p => { const pr = P(p); return !!pr && pr.available && pr.fabr
    ARTWORK: library designs (original geometric / Arabic typographic)
    Each returns inner SVG for a 400x400 box. p = main ink, a = accent.
    ===================================================================== */
+/* Christmas artwork colours and shapes (the season module reuses the hat on the logo). */
+const XMAS = { red: '#E5383B', pine: '#1F7A4D', gold: '#F4C430', snow: '#FFFFFF' };
+const hatShape = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M8 70 C20 30 52 4 82 10 C104 14 112 34 112 54 C100 40 90 36 82 40 C86 52 88 62 88 70 Z" fill="${XMAS.red}"/><rect x="0" y="64" width="98" height="22" rx="11" fill="${XMAS.snow}"/><circle cx="112" cy="58" r="13" fill="${XMAS.snow}"/></g>`;
+const flake = (p, a) => {
+  let arms = '';
+  for (let i = 0; i < 6; i++) arms += `<g transform="rotate(${i * 60} 200 200)"><path d="M200 200V48M200 96l-34-30M200 96l34-30M200 138l-24-22M200 138l24-22" fill="none" stroke="${p}" stroke-width="12" stroke-linecap="round"/></g>`;
+  return arms + `<circle cx="200" cy="200" r="52" fill="${a}"/><path d="M176 178h48v12l-30 24h30v14h-48v-12l30-24h-30z" fill="#0B0B0C"/>`;
+};
 const LIB = [
   { id: 'equal', name: 'يساوي', ready: true, svg: (p, a) => `<rect x="60" y="86" width="280" height="64" fill="${p}"/><rect x="60" y="250" width="280" height="64" fill="${p}"/><polygon points="252,150 340,150 148,250 60,250" fill="${a}"/>` },
   { id: 'sun', name: 'شمس الضهر', ready: true, svg: (p, a) => {
@@ -80,9 +88,17 @@ const LIB = [
       for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) r += `<circle cx="${75 + i * 50}" cy="${75 + j * 50}" r="${i === j ? 18 : 12}" fill="${i === j ? a : p}"/>`;
       return r;
     } },
-  { id: 'baladi', name: 'بلدي', ready: false, svg: (p, a) => `<rect x="40" y="150" width="320" height="100" fill="${a}"/><text x="200" y="198" text-anchor="middle" dominant-baseline="central" font-family="Alexandria, sans-serif" font-weight="900" font-size="120" fill="${p}" stroke="${p}" stroke-width="2">بلدي</text>` }
+  { id: 'baladi', name: 'بلدي', ready: false, svg: (p, a) => `<rect x="40" y="150" width="320" height="100" fill="${a}"/><text x="200" y="198" text-anchor="middle" dominant-baseline="central" font-family="Alexandria, sans-serif" font-weight="900" font-size="120" fill="${p}" stroke="${p}" stroke-width="2">بلدي</text>` },
+  /* Seasonal: stay here all year so old orders still draw; offered only while their season is on. */
+  { id: 'xmasflake', name: 'ندفة زيّك', ready: true, season: 'xmas', svg: flake },
+  { id: 'xmashat', name: 'زيّك بابا نويل', ready: true, season: 'xmas', svg: (p, a) => `${hatShape(132, 20, 1.35)}<rect x="96" y="150" width="208" height="46" fill="${p}"/><rect x="96" y="270" width="208" height="46" fill="${p}"/><polygon points="238,196 304,196 162,270 96,270" fill="${a}"/>` },
+  { id: 'xmastree', name: 'شجرة زيّك', ready: true, season: 'xmas', svg: p => `<path d="M200 66 L262 150 H232 L292 232 H252 L318 322 H82 L148 232 H108 L168 150 H138 Z" fill="${XMAS.pine}" stroke="${p}" stroke-width="8" stroke-linejoin="round"/><rect x="178" y="322" width="44" height="44" fill="${p}"/><path d="M200 22l12 24 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4z" fill="${XMAS.gold}"/><g fill="${XMAS.red}"><circle cx="176" cy="188" r="12"/><circle cx="232" cy="262" r="12"/><circle cx="150" cy="288" r="12"/></g><g fill="${XMAS.gold}"><circle cx="222" cy="140" r="9"/><circle cx="172" cy="252" r="9"/><circle cx="262" cy="298" r="9"/></g>` },
+  { id: 'xmasgreet', name: 'كل سنة وانت طيب', ready: true, season: 'xmas', svg: (p, a) => `${hatShape(150, 14, 0.95)}<text x="200" y="196" text-anchor="middle" direction="rtl" font-family="Alexandria, Tahoma, sans-serif" font-weight="900" font-size="66" fill="${p}">كل سنة</text><text x="200" y="278" text-anchor="middle" direction="rtl" font-family="Alexandria, Tahoma, sans-serif" font-weight="900" font-size="66" fill="${a}">وانت طيب</text><rect x="110" y="316" width="180" height="12" rx="6" fill="${XMAS.red}"/>` }
 ];
 const libById = id => LIB.find(d => d.id === id) || null;
+const activeSeasons = new Set(); // filled by the season module before the first render
+/* The designs to offer right now: the running season first, other seasons left out. */
+const libShown = () => LIB.filter(d => activeSeasons.has(d.season)).concat(LIB.filter(d => !d.season));
 
 const TEXT_FONTS = [
   { id: 'alex', name: 'تقيل', family: "Alexandria, sans-serif", weight: 900 },

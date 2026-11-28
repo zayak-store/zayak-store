@@ -167,7 +167,7 @@ function renderDesignTabs() {
     t.tabIndex = on ? 0 : -1;
     $('#' + t.getAttribute('aria-controls')).hidden = !on;
   });
-  const lib = LIB.map(d => {
+  const lib = libShown().map(d => {
     const on = dz.design && dz.design.kind === 'library' && dz.design.id === d.id;
     return `<button type="button" class="lib-item" data-lib="${d.id}" aria-pressed="${on}" aria-label="${esc(d.name)}"><svg viewBox="0 0 400 400" aria-hidden="true">${d.svg('#FFFFFF', '#D6FF38')}</svg></button>`;
   }).join('');

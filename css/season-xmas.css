@@ -1,0 +1,50 @@
+/* ZAYAK Christmas season. Brand black + volt stay; red, pine and gold are seasonal only. */
+
+/* Santa hat on every logo */
+.xmas-logo { position: relative; display: inline-block; width: 34px; height: 34px; }
+.brand .xmas-logo svg.xmas-hat { position: absolute; width: 33px; height: 23px; top: -10px; right: -5px; overflow: visible; transform: rotate(14deg); transform-origin: 30% 90%; animation: xmas-sway 3.2s ease-in-out infinite; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+@keyframes xmas-sway { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(23deg); } }
+
+/* String lights under the header */
+.xmas-garland { position: absolute; inset-inline: 0; top: 100%; display: flex; justify-content: space-between; padding-inline: 6px; border-top: 1.5px solid rgba(31,122,77,.75); pointer-events: none; overflow: hidden; height: 14px; }
+.xmas-garland i { width: 7px; height: 11px; border-radius: 40% 40% 50% 50%; background: var(--c); box-shadow: 0 0 8px 1px var(--c); animation: xmas-twinkle 1.6s ease-in-out var(--d) infinite; }
+.xmas-garland i:nth-child(even) { margin-top: 2px; }
+@media (max-width: 600px) { .xmas-garland i:nth-child(n+17) { display: none; } }
+@keyframes xmas-twinkle { 50% { opacity: .35; box-shadow: none; } }
+
+/* Hero stage gets a warm festive backdrop */
+html.xmas .hero-stage::after { content: ''; position: absolute; inset: 6% 6% 10%; border-radius: 50%; border: 3px dashed rgba(229,56,59,.45); animation: xmas-spin 38s linear infinite; pointer-events: none; z-index: 0; }
+@keyframes xmas-spin { to { transform: rotate(360deg); } }
+
+/* Season banner */
+.xmas-banner { position: relative; background: radial-gradient(120% 140% at 80% 10%, #14553A 0%, #0A2218 55%, #07120D 100%); overflow: hidden; }
+.xmas-banner-in { display: grid; gap: 12px; align-items: center; padding-block: 40px; }
+.xmas-copy { display: grid; gap: 14px; justify-items: start; }
+.xmas-count { background: #E5383B; color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 14px; padding: 6px 14px; border-radius: 999px; }
+.xmas-banner h2 { font-size: clamp(38px, 8vw, 68px); font-weight: 900; color: #fff; }
+.xmas-banner h2 span { color: var(--volt); }
+.xmas-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.xmas-snow-btn { font-size: 13px; opacity: .8; }
+.xmas-art { width: min(100%, 320px); height: auto; justify-self: center; }
+.xmas-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: xmas-draw 2.2s ease-out .2s forwards; }
+@keyframes xmas-draw { to { stroke-dashoffset: 0; } }
+.xmas-star { transform-origin: 160px 42px; opacity: 0; animation: xmas-pop .6s ease-out 2.1s forwards, xmas-glow 2.4s ease-in-out 2.8s infinite; }
+@keyframes xmas-pop { from { opacity: 0; transform: scale(.2) rotate(-90deg); } to { opacity: 1; transform: none; } }
+@keyframes xmas-glow { 50% { filter: drop-shadow(0 0 10px #F4C430); transform: scale(1.12); } }
+.xmas-bulbs circle { opacity: 0; animation: xmas-bulb 2s ease-in-out 2s infinite; }
+.xmas-bulbs circle:nth-child(2n) { animation-delay: 2.4s; }
+.xmas-bulbs circle:nth-child(3n) { animation-delay: 2.8s; }
+@keyframes xmas-bulb { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.xmas-gift { animation: xmas-drop .7s cubic-bezier(.3,1.5,.6,1) 1.2s backwards; }
+.xmas-gift.late { animation-delay: 1.6s; }
+@keyframes xmas-drop { from { opacity: 0; transform: translateY(-60px); } }
+@media (min-width: 760px) { .xmas-banner-in { grid-template-columns: 1.2fr 1fr; padding-block: 56px; } }
+
+/* Snow layer: above content, below cart drawer and dialogs, never blocks touches */
+.xmas-snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+@media (prefers-reduced-motion: reduce) {
+  .brand .xmas-logo svg.xmas-hat, .xmas-garland i, html.xmas .hero-stage::after, .xmas-star, .xmas-bulbs circle, .xmas-gift, .xmas-draw { animation: none; }
+  .xmas-draw { stroke-dashoffset: 0; }
+  .xmas-star, .xmas-bulbs circle { opacity: 1; }
+}
