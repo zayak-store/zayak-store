@@ -342,8 +342,10 @@
     <div class="admin-head">
       <div class="eyebrow">لوحة الأدمن</div>
       <h1>إدارة المتجر</h1>
-      <p class="notice admin-note">في النسخة الحقيقية الصفحة دي بتسجيل دخول. هنا أي تعديل بيتحفظ على الجهاز ده بس.</p>
+      <p class="notice admin-note">الأسعار والعروض والكوبونات بتتحفظ في قاعدة البيانات وبتظهر لكل الزوار.</p>
     </div>
+    <div id="admin-gate"></div>
+    <div id="admin-body" hidden>
     <div class="admin-tabs" role="tablist" aria-label="أقسام الأدمن">
       <button role="tab" type="button" id="at-products" aria-controls="ap-products" aria-selected="true">المنتجات والأسعار</button>
       <button role="tab" type="button" id="at-stock" aria-controls="ap-stock" aria-selected="false" tabindex="-1">المخزون</button>
@@ -354,7 +356,8 @@
     <div class="panel" role="tabpanel" id="ap-stock" aria-labelledby="at-stock" hidden></div>
     <div class="panel" role="tabpanel" id="ap-coupons" aria-labelledby="at-coupons" hidden></div>
     <div class="panel" role="tabpanel" id="ap-orders" aria-labelledby="at-orders" hidden></div>
-    <div style="padding-bottom:40px"><button class="btn btn-ghost" type="button" id="reset-btn">رجّع البيانات التجريبية</button></div>
+    <div class="admin-foot"><span class="muted" id="admin-who" dir="ltr"></span><button class="btn btn-ghost" type="button" id="logout-btn">خروج</button></div>
+    </div>
   </div>
 </main>
 
@@ -431,7 +434,7 @@
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script src="vendor/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous"></script>
 <script src="js/pure.js"></script>
 <script src="js/core.js"></script>
 <script src="js/garment.js"></script>
@@ -440,8 +443,10 @@
 <script src="js/designer.js"></script>
 <script src="js/cart.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/admin-orders.js"></script>
 <script src="js/global.js"></script>
 <script src="js/garment3d.js"></script>
+<script src="js/api.js"></script>
 <script src="js/remote.js"></script>
 <script src="js/main.js"></script>
 </body>

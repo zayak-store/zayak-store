@@ -1,0 +1,115 @@
+'use strict';
+/* =====================================================================
+   ADMIN: ORDERS — manual orders and order status
+   ===================================================================== */
+const mo = { productId: 'tee', fabricId: 'light', colorId: 'black', size: 'M', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1, name: '', phone: '', gov: 'القاهرة' };
+
+function orderTotalsTiles() {
+  const live = store.orders.filter(o => o.status !== 'cancelled');
+  return `<div class="tiles"><div class="tile"><span>عدد الطلبات</span><b class="num">${live.length}</b></div>
+    <div class="tile"><span>إجمالي المبيعات</span><b class="num">${fmt(live.reduce((a, o) => a + o.total, 0))}</b></div></div>`;
+}
+function renderAdminOrders() {
+  const list = store.orders.slice().reverse();
+  $('#ap-orders').innerHTML = `
+    ${orderTotalsTiles()}
+    <h2>طلب يدوي</h2>
+    <p class="hint">لعميل كلمك على واتساب أو تليفون. نفس الأسعار ونفس المخزون.</p>
+    <form id="mo-form" novalidate><div id="mo-fields"></div></form>
+    <h2>الطلبات (${store.orders.length})</h2>
+    ${list.length ? list.map(orderCard).join('') : '<p class="muted">مفيش طلبات لسه.</p>'}`;
+  renderManualFields();
+}
+function orderCard(o) {
+  const st = STATUSES.find(s => s.id === o.status) || STATUSES[0];
+  return `<article class="order-card">
+    <div class="top"><span class="oid">${esc(o.id)}</span><span class="status-pill ${o.status}">${esc(st.name)}</span><span class="muted num">${esc(o.date)}</span>
+      <span><label class="visually-hidden" for="os-${esc(o.id)}">حالة الطلب ${esc(o.id)}</label>
+      <select class="input" style="min-height:44px;width:auto" id="os-${esc(o.id)}" data-act="ostatus" data-id="${esc(o.id)}">${STATUSES.map(s => `<option value="${s.id}"${s.id === o.status ? ' selected' : ''}>${s.name}</option>`).join('')}</select></span></div>
+    <div>${esc(o.customer.name)} · <span dir="ltr">${esc(o.customer.phone)}</span> · ${esc(o.customer.gov)}${o.source === 'manual' ? ' · <span class="muted">طلب يدوي</span>' : ''}</div>
+    <div class="muted" style="font-size:14px">${esc(o.customer.address || '')}${o.customer.notes ? ' — ' + esc(o.customer.notes) : ''}</div>
+    <div class="items">${o.items.map(it => `<div class="pv" title="${esc(lineSummary(it.config))}">${it.preview || renderGarment({ productId: it.config.productId, colorId: it.config.colorId, side: 'front', design: it.design, placements: it.config.placements, printSize: it.config.printSize, scale: 1, fx: 0.5, fy: 0.25 })}</div>`).join('')}</div>
+    ${o.items.map(it => `<div style="font-size:14px">${esc(P(it.config.productId) ? P(it.config.productId).name : '')} × ${it.config.qty} — ${esc(lineSummary(it.config))} — ${esc(designLabel(it.design))}</div>`).join('')}
+    <div class="pl sum" style="font-size:18px"><span>${fmt(o.total)}</span><span style="font-size:14px;font-weight:500">${esc(PAY_LABEL[o.payment] || '')}${o.coupon ? ' · ' + esc(o.coupon) : ''}</span></div>
+  </article>`;
+}
+
+/* Manual order form (re-rendered when product/fabric changes so options stay valid). */
+function renderManualFields() {
+  const c = cat(), p = P(mo.productId);
+  if (p.fabrics.indexOf(mo.fabricId) === -1) mo.fabricId = p.fabrics[0];
+  const opt = (v, label, sel, dis) => `<option value="${v}"${sel ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(label)}</option>`;
+  const ctx = { fabricId: mo.fabricId, colorId: mo.colorId, qty: mo.qty, designKind: 'manual' };
+  $('#mo-fields').innerHTML = `<div class="admin-form">
+    <div class="field"><label for="mo-product">القطعة</label><select class="input" id="mo-product" data-mo="productId">${c.products.map(x => opt(x.id, x.name + (x.available ? '' : ' (غير متاح)'), x.id === mo.productId, !x.available)).join('')}</select></div>
+    <div class="field"><label for="mo-fabric">الخامة</label><select class="input" id="mo-fabric" data-mo="fabricId">${p.fabrics.map(id => opt(id, F(id).name + (F(id).available ? '' : ' (غير متاحة)'), id === mo.fabricId, !F(id).available)).join('')}</select></div>
+    <div class="field"><label for="mo-color">اللون</label><select class="input" id="mo-color" data-mo="colorId">${c.colors.map(x => opt(x.id, x.name, x.id === mo.colorId)).join('')}</select></div>
+    <div class="field"><label for="mo-size">المقاس</label><select class="input" id="mo-size" data-mo="size">${c.sizes.map(s => opt(s, s + ' (متاح ' + stockOf(mo.productId, mo.fabricId, mo.colorId, s) + ')', s === mo.size)).join('')}</select></div>
+    <div class="field"><label for="mo-method">الطباعة</label><select class="input" id="mo-method" data-mo="methodId">${c.methods.map(m => { const why = methodBlockReason(m, ctx, c); return opt(m.id, m.name + (why ? ' — ' + why : ''), m.id === mo.methodId, !!why); }).join('')}</select></div>
+    <div class="field"><label for="mo-psize">مقاس الطبعة</label><select class="input" id="mo-psize" data-mo="printSize">${c.printSizes.map(s => opt(s.id, s.id, s.id === mo.printSize)).join('')}</select></div>
+    <div class="field"><label for="mo-qty">الكمية</label><input class="input num" id="mo-qty" type="number" min="1" max="500" value="${mo.qty}" data-mo="qty"></div>
+    <fieldset class="field wide" style="border:0;padding:0;margin:0"><legend class="field-label">مكان الطباعة</legend><div class="checks">${c.placements.map(pl => `<div class="chip"><input type="checkbox" id="mo-pl-${pl.id}" value="${pl.id}" data-mo="placements"${mo.placements.indexOf(pl.id) !== -1 ? ' checked' : ''}><label for="mo-pl-${pl.id}">${esc(pl.name)}</label></div>`).join('')}</div></fieldset>
+    <div class="field"><label for="mo-name">اسم العميل</label><input class="input" id="mo-name" value="${esc(mo.name)}" data-mo="name"></div>
+    <div class="field"><label for="mo-phone">موبايل العميل</label><input class="input num" id="mo-phone" type="tel" dir="ltr" style="text-align:right" value="${esc(mo.phone)}" data-mo="phone"></div>
+    <div class="field"><label for="mo-gov">المحافظة</label><select class="input" id="mo-gov" data-mo="gov">${GOVERNORATES.map(g => opt(g[0], g[0], g[0] === mo.gov)).join('')}</select></div>
+    <div class="field wide" id="mo-price"></div>
+    <p class="err wide" id="mo-err" role="alert"></p>
+    <div class="field"><button class="btn btn-volt" type="submit">سجّل الطلب</button></div>
+  </div>`;
+  renderManualPrice();
+}
+function moConfig() { return { productId: mo.productId, fabricId: mo.fabricId, colorId: mo.colorId, size: mo.size, methodId: mo.methodId, placements: mo.placements.slice(), printSize: mo.printSize, qty: mo.qty }; }
+function renderManualPrice() {
+  const pr = computePrice(moConfig(), cat(), store.offers);
+  const host = $('#mo-price'); if (!host || !pr) return;
+  const ship = shippingFor(mo.gov, cat());
+  host.innerHTML = `<div class="pl"><span>سعر القطعة</span><span class="num">${fmt(pr.unit)}</span></div>
+    ${pr.tierDiscount ? `<div class="pl minus"><span>خصم الكمية ${pr.tierPct}%</span><span class="num">−${fmt(pr.tierDiscount)}</span></div>` : ''}
+    <div class="pl"><span>الشحن</span><span class="num">${fmt(ship)}</span></div>
+    <div class="pl sum"><span>الإجمالي</span><span class="num">${fmt(pr.total + ship)}</span></div>`;
+}
+function submitManual(e) {
+  e.preventDefault();
+  const err = $('#mo-err');
+  const c = cat(), cfg = moConfig();
+  const problems = [];
+  if (mo.name.trim().length < 2) problems.push('اكتب اسم العميل.');
+  if (!isEgyptMobile(mo.phone)) problems.push('رقم الموبايل لازم 11 رقم ويبدأ بـ 010/011/012/015.');
+  if (!mo.placements.length) problems.push('اختار مكان طباعة واحد على الأقل.');
+  if (!P(cfg.productId).available || !F(cfg.fabricId).available) problems.push('القطعة أو الخامة مش متاحة.');
+  const why = methodBlockReason(M(cfg.methodId), { fabricId: cfg.fabricId, colorId: cfg.colorId, qty: cfg.qty, designKind: 'manual' }, c);
+  if (why) problems.push('الطباعة: ' + why);
+  const left = stockOf(cfg.productId, cfg.fabricId, cfg.colorId, cfg.size);
+  if (cfg.qty < c.bulkQty && cfg.qty > left) problems.push('المتاح من المقاس واللون ده ' + left + ' بس.');
+  if (problems.length) { err.textContent = problems.join(' '); return; }
+  const order = createOrder({ name: mo.name.trim(), phone: normalizeDigits(mo.phone).replace(/[\s-]/g, ''), gov: mo.gov, address: '', notes: 'طلب يدوي' },
+    [{ config: cfg, design: { kind: 'manual' }, preview: null }], null, 'agreed', 'manual');
+  save();
+  mo.name = ''; mo.phone = ''; mo.qty = 1;
+  toast('اتسجّل الطلب ' + order.id + ' بإجمالي ' + fmt(order.total));
+  renderAdminOrders();
+  refreshStorefront();
+}
+
+function changeStatus(id, status) {
+  const o = store.orders.find(x => x.id === id);
+  if (!o || o.status === status) return;
+  if (status === 'cancelled') adjustStock(o, +1);          // cancelling returns pieces to stock
+  else if (o.status === 'cancelled') adjustStock(o, -1);   // un-cancelling takes them again
+  o.status = status;
+  save();
+  toast('الطلب ' + id + ': ' + STATUSES.find(s => s.id === status).name + (status === 'cancelled' ? '، والمخزون رجع.' : ''));
+  renderAdmin();
+  refreshStorefront();
+}
+function onManualChange(t) {
+  const k = t.dataset.mo;
+  if (k === 'placements') {
+    const set = new Set(mo.placements); if (t.checked) set.add(t.value); else set.delete(t.value);
+    mo.placements = cat().placements.map(p => p.id).filter(id => set.has(id));
+  } else if (k === 'qty') mo.qty = clamp(Math.floor(Number(t.value) || 1), 1, 500);
+  else mo[k] = t.value;
+  if (['productId', 'fabricId', 'colorId', 'qty', 'methodId'].indexOf(k) !== -1) withFocusKept(renderManualFields);
+  else renderManualPrice();
+}
+

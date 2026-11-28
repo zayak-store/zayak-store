@@ -45,9 +45,52 @@ function stockShortages(items) {
     return (P(p) ? P(p).name : p) + ' ' + (C(c) ? C(c).name : c) + ' مقاس ' + s + ': المتاح ' + (Number(store.stock[k]) || 0) + ' والمطلوب ' + need[k];
   });
 }
+/* Coupons live in the database. Each code is asked for once per drawer visit. */
+let knownCoupons = {};          // code -> coupon, or null when the database has no such code
+let unreachableCoupons = {};    // code -> true after a failed request (no automatic retry)
+const couponRequests = {};      // code -> request in flight
+function loadCoupon(code) {
+  if (!couponRequests[code]) {
+    couponRequests[code] = rpc('coupon_info', { p_code: code })
+      .then(data => {
+        knownCoupons = Object.assign({}, knownCoupons, { [code]: readCoupon(data) });
+        unreachableCoupons = Object.assign({}, unreachableCoupons, { [code]: false });
+      })
+      .catch(e => { console.warn('coupon check failed', e); unreachableCoupons = Object.assign({}, unreachableCoupons, { [code]: true }); })
+      .finally(() => { delete couponRequests[code]; redrawCoupon(); });
+  }
+  return couponRequests[code];
+}
+function redrawCoupon() {
+  if (!drawerIsOpen()) return;
+  if (drawerView === 'cart') withFocusKept(renderDrawer);
+  if (drawerView === 'checkout') renderCheckoutTotals();
+}
+const forgetCoupons = () => { knownCoupons = {}; unreachableCoupons = {}; };
 function currentCoupon(lines) {
-  if (!store.couponCode) return null;
-  return validateCoupon(store.couponCode, store.coupons, lines.map(l => ({ productId: l.productId, total: l.total })), todayISO(), cat());
+  const code = normalizeCode(store.couponCode);
+  if (!code) return null;
+  if (code in knownCoupons) {
+    const c = knownCoupons[code];
+    return validateCoupon(code, c ? [c] : [], lines.map(l => ({ productId: l.productId, total: l.total })), todayISO(), cat());
+  }
+  if (unreachableCoupons[code]) return { ok: false, error: 'مقدرناش نتأكد من الكود. اتأكد من النت ودوس "طبّق".' };
+  loadCoupon(code);
+  return { ok: false, pending: true, error: 'بنتأكد من الكود…' };
+}
+async function applyCoupon(input) {
+  const code = normalizeCode(input);
+  if (!code) { store.couponCode = ''; couponMsg = 'اكتب كود الخصم الأول.'; renderDrawer(); $('#coupon-input').focus(); return; }
+  delete knownCoupons[code]; delete unreachableCoupons[code];
+  await loadCoupon(code);
+  store.couponCode = code;
+  const r = currentCoupon(cartLines());
+  if (r.ok) { couponMsg = ''; toast('الكود اتطبق: −' + fmt(r.discount)); }
+  else { store.couponCode = ''; couponMsg = r.error; }
+  save();
+  if (drawerView !== 'cart') return;
+  renderDrawer();
+  $('#coupon-input').focus();
 }
 function updateBadge(bump) {
   const n = store.cart.reduce((a, i) => a + i.config.qty, 0);
@@ -60,6 +103,7 @@ function updateBadge(bump) {
 function openDrawer() {
   drawerOpener = document.activeElement;
   if (drawerView === 'done') drawerView = 'cart';
+  forgetCoupons();
   renderDrawer();
   const bd = $('#backdrop'), d = $('#drawer');
   bd.hidden = false;
@@ -184,7 +228,6 @@ function createOrder(customer, items, couponResult, payment, source) {
   };
   store.nextOrderNo += 1;
   adjustStock(order, -1);
-  if (order.coupon) { const c = store.coupons.find(x => normalizeCode(x.code) === order.coupon); if (c) c.used += 1; }
   store.orders.push(order);
   return order;
 }
@@ -294,13 +337,7 @@ function bindDrawer() {
   d.addEventListener('submit', e => {
     if (e.target.id === 'coupon-form') {
       e.preventDefault();
-      const code = normalizeCode($('#coupon-input').value);
-      const lines = cartLines();
-      const r = validateCoupon(code, store.coupons, lines.map(l => ({ productId: l.productId, total: l.total })), todayISO(), cat());
-      if (r.ok) { store.couponCode = r.coupon.code; couponMsg = ''; save(); toast('الكود اتطبق: −' + fmt(r.discount)); }
-      else { store.couponCode = ''; couponMsg = r.error; }
-      renderDrawer();
-      $('#coupon-input').focus();
+      applyCoupon($('#coupon-input').value);
     }
     if (e.target.id === 'co-form') submitCheckout(e);
   });

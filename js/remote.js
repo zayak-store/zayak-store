@@ -4,9 +4,6 @@
    from the database. Order of preference: live answer, then the last
    good copy on this device, then the catalog shipped in pure.js.
    ===================================================================== */
-// Public values: the publishable key only reads what row level security allows.
-const SUPABASE_URL = 'https://ymhsfvgdbypzuboegitg.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_DbMGH0UjrlLf52kSzhVmqg_TVDIImAM';
 const CATALOG_CACHE_KEY = 'zayak.catalog.v1';
 const CATALOG_TIMEOUT_MS = 8000;
 
@@ -73,6 +70,13 @@ function readRemoteData(data, builtIn) {
   };
 }
 
+/** One coupon as the database describes it, or null if it is missing or cannot be trusted. */
+function readCoupon(c) {
+  if (!c || !isText(c.code) || (c.type !== 'percent' && c.type !== 'fixed') || !isCount(c.value)) return null;
+  if (!isText(c.start) || !isText(c.end) || !isAmount(c.limit) || !isAmount(c.used) || !isFlag(c.active) || !isText(c.scope)) return null;
+  return { code: c.code, type: c.type, value: c.value, start: c.start, end: c.end, limit: c.limit, used: c.used, active: c.active, scope: c.scope };
+}
+
 /* ---------- browser side ---------- */
 function useRemoteData(remote) {
   // stock is still local (phase 4); new fabric/colour combinations get demo stock too
@@ -95,14 +99,7 @@ function loadCachedCatalog() {
 
 async function syncCatalog() {
   try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/public_catalog', {
-      method: 'POST',
-      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: '{}',
-      signal: AbortSignal.timeout ? AbortSignal.timeout(CATALOG_TIMEOUT_MS) : undefined // older Safari
-    });
-    if (!res.ok) throw new Error('catalog request failed: ' + res.status);
-    const data = await res.json();
+    const data = await rpc('public_catalog', {}, { timeout: CATALOG_TIMEOUT_MS });
     const remote = readRemoteData(data, seedCatalog());
     if (!remote) throw new Error('catalog from the database was refused');
     const raw = JSON.stringify(data);

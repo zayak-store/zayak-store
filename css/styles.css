@@ -432,6 +432,8 @@ td .input.stock.zero { border-color: var(--danger); }
 .admin-form .wide { grid-column: 1 / -1; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-note { font-size: 14px; }
+.admin-login { max-width: 360px; padding-block: 20px 48px; }
+.admin-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 24px 40px; }
 
 /* ---------- motion helpers ---------- */
 .progress { position: fixed; top: 0; inset-inline: 0; height: 3px; background: var(--accent-line); transform-origin: right center; transform: scaleX(0); z-index: 50; pointer-events: none; }

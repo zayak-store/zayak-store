@@ -82,7 +82,7 @@ function route() {
   $$('[data-nav]').forEach(a => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   closeMenu();
   if (v === 'design') renderDesign();
-  if (v === 'admin') renderAdmin();
+  if (v === 'admin') openAdmin();
   if (pendingScroll && v === 'home') {
     const id = pendingScroll; pendingScroll = null;
     requestAnimationFrame(() => scrollToSection(id));

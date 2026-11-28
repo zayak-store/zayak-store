@@ -102,14 +102,6 @@ function seedStock(catalog) {
   return stock;
 }
 
-function seedCoupons() {
-  return [
-    { code: 'ZAYAK10', type: 'percent', value: 10, start: '2026-01-01', end: '2027-12-31', limit: 500, used: 12, active: true, scope: 'all' },
-    { code: 'HOODIE50', type: 'fixed', value: 50, start: '2026-01-01', end: '2027-12-31', limit: 100, used: 4, active: true, scope: 'hoodie' },
-    { code: 'SUMMER25', type: 'percent', value: 25, start: '2026-06-01', end: '2026-09-30', limit: 200, used: 61, active: true, scope: 'all' }
-  ];
-}
-
 function seedOffers() {
   // one global offer slot: percent off everything or off one product
   return { active: true, pct: 10, scope: 'hoodie' };
@@ -261,7 +253,7 @@ function seedOrders(catalog, offers) {
 function seedStore() {
   const catalog = seedCatalog();
   const offers = seedOffers();
-  return { catalog, stock: seedStock(catalog), coupons: seedCoupons(), offers, orders: seedOrders(catalog, offers), cart: [], nextOrderNo: 1003 };
+  return { catalog, stock: seedStock(catalog), offers, orders: seedOrders(catalog, offers), cart: [], nextOrderNo: 1003 };
 }
 /* ==PURE-END== */
 

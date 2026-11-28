@@ -31,15 +31,15 @@ function loadStore() {
   try {
     const s = JSON.parse(raw);
     if (!s || !s.stock || !Array.isArray(s.orders) || !Array.isArray(s.cart)) return seed;
-    // prices and offers belong to the database (remote.js), never to an old saved visit
-    const { catalog, offers, ...saved } = s;
+    // prices, offers and coupons belong to the database, never to an old saved visit
+    const { catalog, offers, coupons, ...saved } = s;
     return Object.assign(seed, saved);
   } catch (e) { return seed; }
 }
 let store = loadStore();
 let saveWarned = false;
 function save() {
-  const { catalog, offers, ...saved } = store;
+  const { catalog, offers, coupons, ...saved } = store;
   const ok = storage.set(STORE_KEY, JSON.stringify(saved));
   if (!ok && !saveWarned && storage.get(STORE_KEY) !== null) { saveWarned = true; toast('مقدرناش نحفظ على الجهاز (المساحة مليانة). التعديلات شغالة لحد ما تقفل الصفحة.', 'error'); }
 }

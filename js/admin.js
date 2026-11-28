@@ -1,11 +1,14 @@
 'use strict';
 /* =====================================================================
-   ADMIN (#admin) — demo, no login
+   ADMIN (#admin) — signed-in owner only. Prices, offers and coupons are
+   saved to the database; the database checks the admin role on each write.
    ===================================================================== */
 let adminTab = 'products';
 let stockProduct = 'tee';
-const mo = { productId: 'tee', fabricId: 'light', colorId: 'black', size: 'M', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1, name: '', phone: '', gov: 'القاهرة' };
-const newCoupon = { code: '', type: 'percent', value: '', start: '', end: '', limit: '', scope: 'all' };
+const ADMIN_TABS = ['products', 'stock', 'coupons', 'orders'];
+const emptyCoupon = () => ({ code: '', type: 'percent', value: '', start: '', end: '', limit: '', scope: 'all' });
+let newCoupon = emptyCoupon();
+let adminData = { coupons: null, failed: false };
 
 function sw(id, checked, label, attrs) {
   return `<label class="switch" for="${id}"><input type="checkbox" id="${id}" ${attrs}${checked ? ' checked' : ''}><span class="tr"></span><span class="visually-hidden">${esc(label)}</span></label>`;
@@ -14,13 +17,66 @@ function numIn(id, value, label, attrs, cls) {
   return `<label class="visually-hidden" for="${id}">${esc(label)}</label><input class="input num ${cls || ''}" type="number" inputmode="numeric" min="0" id="${id}" value="${value}" ${attrs}>`;
 }
 
+/* Called when the page opens #admin: draw what we have, then fetch the latest. */
+function openAdmin() {
+  renderAdmin();
+  if (isAdminSession()) refreshAdmin();
+}
+async function refreshAdmin() {
+  await Promise.all([syncCatalog(), loadAdminData()]);
+  renderAdmin();
+}
+async function loadAdminData() {
+  try {
+    const rows = await adminRequest('/rest/v1/coupons?select=*&order=code');
+    const coupons = rows.map(r => readCoupon({
+      code: r.code, type: r.kind, value: r.value, start: r.starts_on, end: r.ends_on,
+      limit: r.max_uses || 0, used: r.used, active: r.active, scope: r.scope
+    })).filter(Boolean);
+    adminData = Object.assign({}, adminData, { coupons, failed: false });
+  } catch (e) {
+    adminData = Object.assign({}, adminData, { failed: true });
+    adminFail(e, 'مقدرناش نجيب البيانات. اتأكد من النت.');
+  }
+}
+function adminFail(e, fallback) {
+  console.warn('admin request failed', e);
+  if (e.code === 'signed_out') toast('الدخول انتهى. سجّل دخول تاني.', 'error');
+  else if (e.code === 'nothing_saved' || e.status === 401 || e.status === 403) toast('ماتحفظش: الحساب ده مالوش صلاحية.', 'error');
+  else if (e.code === '23505') toast('الكود ده موجود قبل كده.', 'error');
+  else toast(fallback || 'ماتحفظش. اتأكد من النت وجرّب تاني.', 'error');
+}
+/* One save: write, then show what the database now holds (a failed write snaps back). */
+async function saveAdmin(write, done) {
+  try { await write(); }
+  catch (e) { adminFail(e); renderAdmin(); return false; }
+  toast(done);
+  await refreshAdmin();
+  return true;
+}
+
+/* A background refresh must not wipe what the owner is in the middle of typing. */
+function keepTyping(draw) {
+  const el = document.activeElement;
+  const typing = el && el.tagName === 'INPUT' && el.value !== el.defaultValue ? { id: el.id, value: el.value } : null;
+  withFocusKept(draw);
+  const next = typing && typing.id && document.getElementById(typing.id);
+  if (next) next.value = typing.value;
+}
+
 function renderAdmin() {
+  const signedIn = isAdminSession();
+  $('#admin-gate').hidden = signedIn;
+  $('#admin-body').hidden = !signedIn;
+  if (!signedIn) { renderLogin(); return; }
+  $('#admin-gate').innerHTML = ''; // never leave the password in the page
+  $('#admin-who').textContent = currentSession().email;
   $$('.admin-tabs [role=tab]').forEach(t => {
     const on = t.id === 'at-' + adminTab;
     t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1;
     $('#' + t.getAttribute('aria-controls')).hidden = !on;
   });
-  withFocusKept(() => {
+  keepTyping(() => {
     if (adminTab === 'products') renderAdminProducts();
     if (adminTab === 'stock') renderAdminStock();
     if (adminTab === 'coupons') renderAdminCoupons();
@@ -28,6 +84,46 @@ function renderAdmin() {
   });
 }
 
+/* ---------- sign in / out ---------- */
+function renderLogin() {
+  const host = $('#admin-gate');
+  if (host.firstElementChild) return;
+  host.innerHTML = `<form id="admin-login" class="form-grid admin-login" novalidate>
+    <div class="field"><label for="al-email">الإيميل</label><input class="input" id="al-email" type="email" dir="ltr" autocomplete="username" required></div>
+    <div class="field"><label for="al-pass">كلمة السر</label><input class="input" id="al-pass" type="password" dir="ltr" autocomplete="current-password" required></div>
+    <p class="err" id="al-err" role="alert"></p>
+    <button class="btn btn-volt" type="submit" id="al-submit">دخول</button>
+  </form>`;
+}
+async function submitLogin(e) {
+  e.preventDefault();
+  const email = $('#al-email').value.trim(), password = $('#al-pass').value;
+  const err = $('#al-err'), btn = $('#al-submit');
+  if (!email || !password) { err.textContent = 'اكتب الإيميل وكلمة السر.'; return; }
+  err.textContent = ''; btn.disabled = true; btn.textContent = 'بندخل…';
+  try {
+    await signIn(email, password);
+  } catch (e2) {
+    console.warn('sign in failed', e2);
+    err.textContent = e2.code === 'not_admin' ? 'الحساب ده مش أدمن.'
+      : e2.status === 400 ? 'الإيميل أو كلمة السر غلط.'
+      : e2.status === 429 ? 'محاولات كتير. استنى شوية وجرّب تاني.'
+      : 'مقدرناش ندخل. اتأكد من النت وجرّب تاني.';
+    btn.disabled = false; btn.textContent = 'دخول';
+    return;
+  }
+  openAdmin();
+  $('#at-' + adminTab).focus();
+}
+async function logOut() {
+  await signOut();
+  adminData = { coupons: null, failed: false };
+  ADMIN_TABS.forEach(t => { $('#ap-' + t).innerHTML = ''; });
+  renderAdmin();
+  toast('خرجت من لوحة الأدمن.');
+}
+
+/* ---------- screens ---------- */
 function renderAdminProducts() {
   const c = cat();
   $('#ap-products').innerHTML = `
@@ -49,6 +145,7 @@ function renderAdminProducts() {
 function renderAdminStock() {
   const c = cat(), p = P(stockProduct) || c.products[0];
   $('#ap-stock').innerHTML = `
+    <p class="notice" style="margin-top:16px">المخزون هنا لسه تجريبي وبيتحفظ على الجهاز ده بس. المخزون الحقيقي بحركاته (وارد، بيع، مرتجع) في المرحلة 4.</p>
     <div class="field" style="max-width:280px;margin-top:16px"><label for="as-product">المنتج</label>
       <select class="input" id="as-product" data-act="stockprod">${c.products.map(x => `<option value="${x.id}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
     <p class="hint" style="margin-top:8px">أي خانة بصفر بتظهر في المتجر "خلص" ومتتختارش.</p>
@@ -62,8 +159,16 @@ function renderAdminStock() {
 }
 
 function renderAdminCoupons() {
-  const c = cat(), o = store.offers;
+  const c = cat(), o = store.offers, coupons = adminData.coupons;
   const scopeName = s => s === 'all' ? 'كل المنتجات' : (P(s) ? P(s).name : s);
+  const waiting = adminData.failed
+    ? '<p class="inline-warn">مقدرناش نجيب الكوبونات. <button type="button" class="link-btn" data-admin-retry>جرّب تاني</button></p>'
+    : '<p class="muted">بنحمّل الكوبونات…</p>';
+  const rows = (coupons || []).map((cp, i) => `<tr><td dir="ltr" style="text-align:right"><b>${esc(cp.code)}</b></td>
+      <td class="num">${cp.type === 'percent' ? cp.value + '%' : fmt(cp.value)}</td><td class="num">${esc(cp.start)}</td><td class="num">${esc(cp.end)}</td>
+      <td class="num">${cp.used} / ${cp.limit || '∞'}</td><td>${esc(scopeName(cp.scope))}</td>
+      <td>${sw('cp-act-' + i, cp.active, 'الكود ' + cp.code + ' فعّال', `data-act="cpactive" data-code="${esc(cp.code)}"`)}</td>
+      <td><button type="button" class="link-btn" data-cp-del="${esc(cp.code)}" aria-label="امسح الكود ${esc(cp.code)}">امسح</button></td></tr>`).join('');
   $('#ap-coupons').innerHTML = `
     <h2>عرض عام</h2>
     <div class="admin-form">
@@ -73,13 +178,7 @@ function renderAdminCoupons() {
     </div>
     <p class="hint" style="margin-top:8px">العرض بيظهر في المتجر بالسعر القديم متشطّب، وبيتحسب قبل خصم الكمية والكوبون.</p>
     <h2>الكوبونات</h2>
-    <div class="table-wrap"><table><thead><tr><th>الكود</th><th>الخصم</th><th>من</th><th>لحد</th><th>الاستخدام</th><th>على</th><th>فعّال</th><th></th></tr></thead><tbody>
-    ${store.coupons.map((cp, i) => `<tr><td dir="ltr" style="text-align:right"><b>${esc(cp.code)}</b></td>
-      <td class="num">${cp.type === 'percent' ? cp.value + '%' : fmt(cp.value)}</td><td class="num">${esc(cp.start)}</td><td class="num">${esc(cp.end)}</td>
-      <td class="num">${cp.used} / ${cp.limit || '∞'}</td><td>${esc(scopeName(cp.scope))}</td>
-      <td>${sw('cp-act-' + i, cp.active, 'الكود ' + cp.code + ' فعّال', `data-act="cpactive" data-i="${i}"`)}</td>
-      <td><button type="button" class="link-btn" data-cp-del="${i}" aria-label="امسح الكود ${esc(cp.code)}">امسح</button></td></tr>`).join('')}
-    </tbody></table></div>
+    ${coupons ? `<div class="table-wrap"><table><thead><tr><th>الكود</th><th>الخصم</th><th>من</th><th>لحد</th><th>الاستخدام</th><th>على</th><th>فعّال</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : waiting}
     <h3>كوبون جديد</h3>
     <form id="cp-form" class="admin-form" novalidate>
       <div class="field"><label for="cp-code">الكود</label><input class="input" id="cp-code" dir="ltr" style="text-transform:uppercase" value="${esc(newCoupon.code)}" placeholder="EID20"></div>
@@ -94,200 +193,100 @@ function renderAdminCoupons() {
     </form>`;
 }
 
-function orderTotalsTiles() {
-  const live = store.orders.filter(o => o.status !== 'cancelled');
-  return `<div class="tiles"><div class="tile"><span>عدد الطلبات</span><b class="num">${live.length}</b></div>
-    <div class="tile"><span>إجمالي المبيعات</span><b class="num">${fmt(live.reduce((a, o) => a + o.total, 0))}</b></div></div>`;
+/* ---------- saving ---------- */
+function couponProblem(n, value, limit) {
+  if (!/^[A-Z0-9]{3,16}$/.test(n.code)) return 'الكود من 3 لـ 16 حرف إنجليزي أو رقم، من غير مسافات.';
+  if ((adminData.coupons || []).some(x => x.code === n.code)) return 'الكود ده موجود قبل كده.';
+  if (!Number.isInteger(value) || value < 1) return 'اكتب قيمة الخصم رقم صحيح.';
+  if (n.type === 'percent' && value > 90) return 'النسبة لازم تكون 90% أو أقل.';
+  if (!n.start || !n.end) return 'اختار تاريخ البداية والنهاية.';
+  if (n.end < n.start) return 'تاريخ النهاية لازم يكون بعد البداية.';
+  if (!Number.isInteger(limit) || limit < 0) return 'عدد الاستخدام لازم رقم (0 يعني مفتوح).';
+  return '';
 }
-function renderAdminOrders() {
-  const list = store.orders.slice().reverse();
-  $('#ap-orders').innerHTML = `
-    ${orderTotalsTiles()}
-    <h2>طلب يدوي</h2>
-    <p class="hint">لعميل كلمك على واتساب أو تليفون. نفس الأسعار ونفس المخزون.</p>
-    <form id="mo-form" novalidate><div id="mo-fields"></div></form>
-    <h2>الطلبات (${store.orders.length})</h2>
-    ${list.length ? list.map(orderCard).join('') : '<p class="muted">مفيش طلبات لسه.</p>'}`;
-  renderManualFields();
-}
-function orderCard(o) {
-  const st = STATUSES.find(s => s.id === o.status) || STATUSES[0];
-  return `<article class="order-card">
-    <div class="top"><span class="oid">${esc(o.id)}</span><span class="status-pill ${o.status}">${esc(st.name)}</span><span class="muted num">${esc(o.date)}</span>
-      <span><label class="visually-hidden" for="os-${esc(o.id)}">حالة الطلب ${esc(o.id)}</label>
-      <select class="input" style="min-height:44px;width:auto" id="os-${esc(o.id)}" data-act="ostatus" data-id="${esc(o.id)}">${STATUSES.map(s => `<option value="${s.id}"${s.id === o.status ? ' selected' : ''}>${s.name}</option>`).join('')}</select></span></div>
-    <div>${esc(o.customer.name)} · <span dir="ltr">${esc(o.customer.phone)}</span> · ${esc(o.customer.gov)}${o.source === 'manual' ? ' · <span class="muted">طلب يدوي</span>' : ''}</div>
-    <div class="muted" style="font-size:14px">${esc(o.customer.address || '')}${o.customer.notes ? ' — ' + esc(o.customer.notes) : ''}</div>
-    <div class="items">${o.items.map(it => `<div class="pv" title="${esc(lineSummary(it.config))}">${it.preview || renderGarment({ productId: it.config.productId, colorId: it.config.colorId, side: 'front', design: it.design, placements: it.config.placements, printSize: it.config.printSize, scale: 1, fx: 0.5, fy: 0.25 })}</div>`).join('')}</div>
-    ${o.items.map(it => `<div style="font-size:14px">${esc(P(it.config.productId) ? P(it.config.productId).name : '')} × ${it.config.qty} — ${esc(lineSummary(it.config))} — ${esc(designLabel(it.design))}</div>`).join('')}
-    <div class="pl sum" style="font-size:18px"><span>${fmt(o.total)}</span><span style="font-size:14px;font-weight:500">${esc(PAY_LABEL[o.payment] || '')}${o.coupon ? ' · ' + esc(o.coupon) : ''}</span></div>
-  </article>`;
-}
-
-/* Manual order form (re-rendered when product/fabric changes so options stay valid). */
-function renderManualFields() {
-  const c = cat(), p = P(mo.productId);
-  if (p.fabrics.indexOf(mo.fabricId) === -1) mo.fabricId = p.fabrics[0];
-  const opt = (v, label, sel, dis) => `<option value="${v}"${sel ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(label)}</option>`;
-  const ctx = { fabricId: mo.fabricId, colorId: mo.colorId, qty: mo.qty, designKind: 'manual' };
-  $('#mo-fields').innerHTML = `<div class="admin-form">
-    <div class="field"><label for="mo-product">القطعة</label><select class="input" id="mo-product" data-mo="productId">${c.products.map(x => opt(x.id, x.name + (x.available ? '' : ' (غير متاح)'), x.id === mo.productId, !x.available)).join('')}</select></div>
-    <div class="field"><label for="mo-fabric">الخامة</label><select class="input" id="mo-fabric" data-mo="fabricId">${p.fabrics.map(id => opt(id, F(id).name + (F(id).available ? '' : ' (غير متاحة)'), id === mo.fabricId, !F(id).available)).join('')}</select></div>
-    <div class="field"><label for="mo-color">اللون</label><select class="input" id="mo-color" data-mo="colorId">${c.colors.map(x => opt(x.id, x.name, x.id === mo.colorId)).join('')}</select></div>
-    <div class="field"><label for="mo-size">المقاس</label><select class="input" id="mo-size" data-mo="size">${c.sizes.map(s => opt(s, s + ' (متاح ' + stockOf(mo.productId, mo.fabricId, mo.colorId, s) + ')', s === mo.size)).join('')}</select></div>
-    <div class="field"><label for="mo-method">الطباعة</label><select class="input" id="mo-method" data-mo="methodId">${c.methods.map(m => { const why = methodBlockReason(m, ctx, c); return opt(m.id, m.name + (why ? ' — ' + why : ''), m.id === mo.methodId, !!why); }).join('')}</select></div>
-    <div class="field"><label for="mo-psize">مقاس الطبعة</label><select class="input" id="mo-psize" data-mo="printSize">${c.printSizes.map(s => opt(s.id, s.id, s.id === mo.printSize)).join('')}</select></div>
-    <div class="field"><label for="mo-qty">الكمية</label><input class="input num" id="mo-qty" type="number" min="1" max="500" value="${mo.qty}" data-mo="qty"></div>
-    <fieldset class="field wide" style="border:0;padding:0;margin:0"><legend class="field-label">مكان الطباعة</legend><div class="checks">${c.placements.map(pl => `<div class="chip"><input type="checkbox" id="mo-pl-${pl.id}" value="${pl.id}" data-mo="placements"${mo.placements.indexOf(pl.id) !== -1 ? ' checked' : ''}><label for="mo-pl-${pl.id}">${esc(pl.name)}</label></div>`).join('')}</div></fieldset>
-    <div class="field"><label for="mo-name">اسم العميل</label><input class="input" id="mo-name" value="${esc(mo.name)}" data-mo="name"></div>
-    <div class="field"><label for="mo-phone">موبايل العميل</label><input class="input num" id="mo-phone" type="tel" dir="ltr" style="text-align:right" value="${esc(mo.phone)}" data-mo="phone"></div>
-    <div class="field"><label for="mo-gov">المحافظة</label><select class="input" id="mo-gov" data-mo="gov">${GOVERNORATES.map(g => opt(g[0], g[0], g[0] === mo.gov)).join('')}</select></div>
-    <div class="field wide" id="mo-price"></div>
-    <p class="err wide" id="mo-err" role="alert"></p>
-    <div class="field"><button class="btn btn-volt" type="submit">سجّل الطلب</button></div>
-  </div>`;
-  renderManualPrice();
-}
-function moConfig() { return { productId: mo.productId, fabricId: mo.fabricId, colorId: mo.colorId, size: mo.size, methodId: mo.methodId, placements: mo.placements.slice(), printSize: mo.printSize, qty: mo.qty }; }
-function renderManualPrice() {
-  const pr = computePrice(moConfig(), cat(), store.offers);
-  const host = $('#mo-price'); if (!host || !pr) return;
-  const ship = shippingFor(mo.gov, cat());
-  host.innerHTML = `<div class="pl"><span>سعر القطعة</span><span class="num">${fmt(pr.unit)}</span></div>
-    ${pr.tierDiscount ? `<div class="pl minus"><span>خصم الكمية ${pr.tierPct}%</span><span class="num">−${fmt(pr.tierDiscount)}</span></div>` : ''}
-    <div class="pl"><span>الشحن</span><span class="num">${fmt(ship)}</span></div>
-    <div class="pl sum"><span>الإجمالي</span><span class="num">${fmt(pr.total + ship)}</span></div>`;
-}
-function submitManual(e) {
-  e.preventDefault();
-  const err = $('#mo-err');
-  const c = cat(), cfg = moConfig();
-  const problems = [];
-  if (mo.name.trim().length < 2) problems.push('اكتب اسم العميل.');
-  if (!isEgyptMobile(mo.phone)) problems.push('رقم الموبايل لازم 11 رقم ويبدأ بـ 010/011/012/015.');
-  if (!mo.placements.length) problems.push('اختار مكان طباعة واحد على الأقل.');
-  if (!P(cfg.productId).available || !F(cfg.fabricId).available) problems.push('القطعة أو الخامة مش متاحة.');
-  const why = methodBlockReason(M(cfg.methodId), { fabricId: cfg.fabricId, colorId: cfg.colorId, qty: cfg.qty, designKind: 'manual' }, c);
-  if (why) problems.push('الطباعة: ' + why);
-  const left = stockOf(cfg.productId, cfg.fabricId, cfg.colorId, cfg.size);
-  if (cfg.qty < c.bulkQty && cfg.qty > left) problems.push('المتاح من المقاس واللون ده ' + left + ' بس.');
-  if (problems.length) { err.textContent = problems.join(' '); return; }
-  const order = createOrder({ name: mo.name.trim(), phone: normalizeDigits(mo.phone).replace(/[\s-]/g, ''), gov: mo.gov, address: '', notes: 'طلب يدوي' },
-    [{ config: cfg, design: { kind: 'manual' }, preview: null }], null, 'agreed', 'manual');
-  save();
-  mo.name = ''; mo.phone = ''; mo.qty = 1;
-  toast('اتسجّل الطلب ' + order.id + ' بإجمالي ' + fmt(order.total));
-  renderAdminOrders();
-  refreshStorefront();
-}
-
-function submitCoupon(e) {
+async function submitCoupon(e) {
   e.preventDefault();
   const v = id => $('#' + id).value.trim();
-  Object.assign(newCoupon, { code: normalizeCode(v('cp-code')), type: v('cp-type'), value: v('cp-value'), start: v('cp-start'), end: v('cp-end'), limit: v('cp-limit'), scope: v('cp-scope') });
-  const n = newCoupon, val = Number(n.value), lim = n.limit === '' ? 0 : Number(n.limit);
-  let msg = '';
-  if (!/^[A-Z0-9]{3,16}$/.test(n.code)) msg = 'الكود من 3 لـ 16 حرف إنجليزي أو رقم، من غير مسافات.';
-  else if (store.coupons.some(x => normalizeCode(x.code) === n.code)) msg = 'الكود ده موجود قبل كده.';
-  else if (!(val > 0)) msg = 'اكتب قيمة الخصم.';
-  else if (n.type === 'percent' && val > 90) msg = 'النسبة لازم تكون 90% أو أقل.';
-  else if (!n.start || !n.end) msg = 'اختار تاريخ البداية والنهاية.';
-  else if (n.end < n.start) msg = 'تاريخ النهاية لازم يكون بعد البداية.';
-  else if (!(lim >= 0)) msg = 'عدد الاستخدام لازم رقم (0 يعني مفتوح).';
-  if (msg) { $('#cp-err').textContent = msg; return; }
-  store.coupons.push({ code: n.code, type: n.type, value: val, start: n.start, end: n.end, limit: Math.floor(lim), used: 0, active: true, scope: n.scope });
-  Object.assign(newCoupon, { code: '', type: 'percent', value: '', start: '', end: '', limit: '', scope: 'all' });
-  save();
-  toast('اتضاف الكوبون ' + n.code);
-  renderAdminCoupons();
-  $('#cp-code').focus();
+  newCoupon = { code: normalizeCode(v('cp-code')), type: v('cp-type'), value: v('cp-value'), start: v('cp-start'), end: v('cp-end'), limit: v('cp-limit'), scope: v('cp-scope') };
+  const n = newCoupon, value = Number(n.value), limit = n.limit === '' ? 0 : Number(n.limit);
+  const problem = couponProblem(n, value, limit);
+  if (problem) { $('#cp-err').textContent = problem; return; }
+  const row = { code: n.code, kind: n.type, value, starts_on: n.start, ends_on: n.end, max_uses: limit || null, scope: n.scope };
+  await saveAdmin(async () => { await adminWrite('POST', 'coupons', '', row); newCoupon = emptyCoupon(); }, 'اتضاف الكوبون ' + n.code);
+}
+async function deleteCoupon(code) {
+  if (!await askConfirm('تمسح الكود ' + code + '؟', 'الطلبات القديمة اللي استخدمته مش هتتأثر.', 'امسح')) return;
+  await saveAdmin(() => adminWrite('DELETE', 'coupons', 'code=eq.' + encodeURIComponent(code)), 'اتمسح الكود.');
 }
 
+/* Which database row each control edits. */
+const ADMIN_EDITS = {
+  pbase: { table: 'products', key: 'slug', field: 'price', min: 1 },
+  pav: { table: 'products', key: 'slug', field: 'available' },
+  fadd: { table: 'fabrics', key: 'id', field: 'add_price', min: 0 },
+  fav: { table: 'fabrics', key: 'id', field: 'available' },
+  mprice: { table: 'print_methods', key: 'id', field: 'price', min: 0 },
+  mav: { table: 'print_methods', key: 'id', field: 'available' },
+  ofactive: { table: 'offers', field: 'active' },
+  ofpct: { table: 'offers', field: 'pct', min: 1, max: 90 },
+  ofscope: { table: 'offers', field: 'scope' },
+  cpactive: { table: 'coupons', key: 'code', field: 'active' }
+};
+async function onAdminEdit(t, edit) {
+  let value = t.type === 'checkbox' ? t.checked : t.value;
+  if (edit.min !== undefined) {
+    value = Number(t.value);
+    if (t.value === '' || !Number.isInteger(value) || value < edit.min || value > (edit.max || Infinity)) {
+      toast(edit.max ? 'الرقم من ' + edit.min + ' لـ ' + edit.max + '.' : 'اكتب رقم صحيح (' + edit.min + ' أو أكتر).', 'error');
+      t.value = t.defaultValue; return;
+    }
+  }
+  if (t.tagName === 'INPUT') t.defaultValue = t.value; // sent: a redraw may replace it
+  const row = edit.key ? edit.key + '=eq.' + encodeURIComponent(t.dataset.id || t.dataset.code) : 'id=eq.true';
+  await saveAdmin(() => adminWrite('PATCH', edit.table, row, { [edit.field]: value }), 'اتحفظ. التعديل ظاهر لأي حد يفتح الموقع.');
+}
 function onAdminChange(e) {
   const t = e.target, act = t.dataset.act;
   if (t.dataset.mo) { onManualChange(t); return; }
   if (!act) return;
-  const num = () => { const n = Math.floor(Number(t.value)); return t.value !== '' && n >= 0 ? n : null; };
-  const bad = () => { toast('اكتب رقم صحيح (صفر أو أكتر).', 'error'); };
   if (act === 'stockprod') { stockProduct = t.value; renderAdmin(); return; }
-  if (act === 'pbase' || act === 'fadd' || act === 'mprice') {
-    const n = num(); if (n === null) { bad(); renderAdmin(); return; }
-    if (act === 'pbase') P(t.dataset.id).base = n;
-    if (act === 'fadd') F(t.dataset.id).add = n;
-    if (act === 'mprice') M(t.dataset.id).price = n;
-    toast('السعر اتغيّر للتجربة بس. الحفظ الدائم في المرحلة الجاية.');
-  }
-  if (act === 'pav') P(t.dataset.id).available = t.checked;
-  if (act === 'fav') F(t.dataset.id).available = t.checked;
-  if (act === 'mav') M(t.dataset.id).available = t.checked;
-  if (act === 'stock') {
-    const n = num(); if (n === null) { bad(); t.value = Number(store.stock[t.dataset.key]) || 0; return; }
-    store.stock[t.dataset.key] = n; t.classList.toggle('zero', n === 0);
-  }
-  if (act === 'ofactive') store.offers.active = t.checked;
-  if (act === 'ofpct') { const n = num(); if (n === null || n < 1 || n > 90) { toast('النسبة من 1 لـ 90.', 'error'); t.value = store.offers.pct; return; } store.offers.pct = n; }
-  if (act === 'ofscope') store.offers.scope = t.value;
-  if (act === 'cpactive') store.coupons[Number(t.dataset.i)].active = t.checked;
+  if (ADMIN_EDITS[act]) { onAdminEdit(t, ADMIN_EDITS[act]); return; }
   if (act === 'ostatus') { changeStatus(t.dataset.id, t.value); return; }
-  save();
-  refreshStorefront();
-}
-function changeStatus(id, status) {
-  const o = store.orders.find(x => x.id === id);
-  if (!o || o.status === status) return;
-  if (status === 'cancelled') adjustStock(o, +1);          // cancelling returns pieces to stock
-  else if (o.status === 'cancelled') adjustStock(o, -1);   // un-cancelling takes them again
-  o.status = status;
-  save();
-  toast('الطلب ' + id + ': ' + STATUSES.find(s => s.id === status).name + (status === 'cancelled' ? '، والمخزون رجع.' : ''));
-  renderAdmin();
-  refreshStorefront();
-}
-function onManualChange(t) {
-  const k = t.dataset.mo;
-  if (k === 'placements') {
-    const set = new Set(mo.placements); if (t.checked) set.add(t.value); else set.delete(t.value);
-    mo.placements = cat().placements.map(p => p.id).filter(id => set.has(id));
-  } else if (k === 'qty') mo.qty = clamp(Math.floor(Number(t.value) || 1), 1, 500);
-  else mo[k] = t.value;
-  if (['productId', 'fabricId', 'colorId', 'qty', 'methodId'].indexOf(k) !== -1) withFocusKept(renderManualFields);
-  else renderManualPrice();
+  if (act === 'stock') {
+    const n = Number(t.value);
+    if (t.value === '' || !Number.isInteger(n) || n < 0) { toast('اكتب رقم صحيح (صفر أو أكتر).', 'error'); t.value = Number(store.stock[t.dataset.key]) || 0; return; }
+    store.stock[t.dataset.key] = n; t.classList.toggle('zero', n === 0);
+    save(); refreshStorefront();
+  }
 }
 
+function onAdminInput(e) {
+  const t = e.target;
+  if (t.dataset.mo === 'name' || t.dataset.mo === 'phone') mo[t.dataset.mo] = t.value;
+  if (t.form && t.form.id === 'cp-form') newCoupon = Object.assign({}, newCoupon, { [t.id.replace('cp-', '')]: t.value });
+}
 function bindAdmin() {
   const v = $('#view-admin');
   v.addEventListener('change', onAdminChange);
-  v.addEventListener('input', e => { const t = e.target; if (t.dataset.mo === 'name' || t.dataset.mo === 'phone') mo[t.dataset.mo] = t.value; });
-  v.addEventListener('submit', e => { if (e.target.id === 'mo-form') submitManual(e); if (e.target.id === 'cp-form') submitCoupon(e); });
-  v.addEventListener('click', async e => {
+  v.addEventListener('input', onAdminInput);
+  v.addEventListener('submit', e => {
+    if (e.target.id === 'admin-login') submitLogin(e);
+    if (e.target.id === 'mo-form') submitManual(e);
+    if (e.target.id === 'cp-form') submitCoupon(e);
+  });
+  v.addEventListener('click', e => {
     const del = e.target.closest('[data-cp-del]');
-    if (del) {
-      const i = Number(del.dataset.cpDel), cp = store.coupons[i];
-      if (cp && await askConfirm('تمسح الكود ' + cp.code + '؟', 'الطلبات القديمة اللي استخدمته مش هتتأثر.', 'امسح')) {
-        store.coupons.splice(i, 1);
-        if (normalizeCode(store.couponCode) === normalizeCode(cp.code)) store.couponCode = '';
-        save(); renderAdmin(); refreshStorefront(); toast('اتمسح الكود.');
-      }
-    }
+    if (del) deleteCoupon(del.dataset.cpDel);
+    if (e.target.closest('[data-admin-retry]')) refreshAdmin();
   });
   $$('.admin-tabs [role=tab]').forEach(t => {
-    t.addEventListener('click', () => { adminTab = t.id.replace('at-', ''); renderAdmin(); });
+    t.addEventListener('click', () => { adminTab = t.id.replace('at-', ''); openAdmin(); });
     t.addEventListener('keydown', e => {
-      const order = ['products', 'stock', 'coupons', 'orders'];
-      let i = order.indexOf(adminTab);
-      if (e.key === 'ArrowLeft') i = (i + 1) % 4; else if (e.key === 'ArrowRight') i = (i + 3) % 4; else return;
-      e.preventDefault(); adminTab = order[i]; renderAdmin(); $('#at-' + adminTab).focus();
+      const n = ADMIN_TABS.length;
+      let i = ADMIN_TABS.indexOf(adminTab);
+      if (e.key === 'ArrowLeft') i = (i + 1) % n; else if (e.key === 'ArrowRight') i = (i + n - 1) % n; else return;
+      e.preventDefault(); adminTab = ADMIN_TABS[i]; openAdmin(); $('#at-' + adminTab).focus();
     });
   });
-  $('#reset-btn').addEventListener('click', async () => {
-    const ok = await askConfirm('ترجّع البيانات التجريبية؟', 'كل التعديلات والطلبات والسلة على الجهاز ده هتتمسح وترجع زي الأول.', 'رجّعها');
-    if (!ok) return;
-    store = seedStore();
-    save();
-    Object.assign(dz, { productId: 'tee', fabricId: 'light', colorId: 'black', size: 'L', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1, design: { kind: 'library', id: 'equal' } });
-    stockProduct = 'tee';
-    renderAdmin(); refreshStorefront();
-    toast('رجعت البيانات التجريبية.');
-  });
+  $('#logout-btn').addEventListener('click', logOut);
 }
-
