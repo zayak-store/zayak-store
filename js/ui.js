@@ -68,20 +68,26 @@ function countTo(el, value, suffix) {
 }
 
 /* =====================================================================
-   ROUTER — plain hashes only: #home (default), #design, #admin
+   ROUTER — plain hashes only: #home (default), #design, #admin, and the
+   info pages of pages.js (all drawn in #view-info)
    ===================================================================== */
-const VIEWS = ['home', 'design', 'admin'];
+const VIEWS = ['home', 'design', 'info', 'admin'];
 let currentView = null;
+let currentPage = null;       // the view, or the name of the info page inside it
 let pendingScroll = null;
 function route() {
-  let v = (location.hash || '').replace(/^#/, '');
-  if (VIEWS.indexOf(v) === -1) v = 'home';
-  const changed = v !== currentView;
+  const hash = (location.hash || '').replace(/^#/, '');
+  const info = isInfoPage(hash) ? hash : '';
+  const v = info ? 'info' : (hash !== 'info' && VIEWS.indexOf(hash) !== -1 ? hash : 'home');
+  const changed = (info || v) !== currentPage;
+  currentPage = info || v;
   currentView = v;
+  document.body.dataset.page = v;
   VIEWS.forEach(name => { $('#view-' + name).hidden = name !== v; });
   $$('[data-nav]').forEach(a => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   closeMenu();
   if (v === 'design') renderDesign();
+  if (v === 'info') renderInfo(info);
   if (v === 'admin') openAdmin();
   if (pendingScroll && v === 'home') {
     const id = pendingScroll; pendingScroll = null;

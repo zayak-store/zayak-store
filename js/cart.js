@@ -78,10 +78,12 @@ async function applyCoupon(input) {
 }
 function updateBadge(bump) {
   const n = store.cart.reduce((a, i) => a + i.config.qty, 0);
-  const b = $('#cart-count');
-  b.textContent = n; b.hidden = n === 0;
-  $('#cart-btn').setAttribute('aria-label', 'السلة، ' + n + (n === 1 ? ' قطعة' : ' قطع'));
-  if (bump && !reduceMotion) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  const label = 'السلة، ' + n + (n === 1 ? ' قطعة' : ' قطع');
+  $$('#cart-count, #tab-count').forEach(b => {
+    b.textContent = n; b.hidden = n === 0;
+    if (bump && !reduceMotion) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  });
+  $$('#cart-btn, [data-open-cart]').forEach(b => b.setAttribute('aria-label', label));
 }
 
 function openDrawer() {
@@ -181,6 +183,7 @@ function renderCheckout(body, foot) {
       </fieldset>
       <div id="co-totals"></div>
       <p class="notice">${TRIAL_NOTICE}</p>
+      <p class="agree">بتأكيد الطلب انت موافق على <a href="#returns" data-close-drawer>الاستبدال والاسترجاع</a> و<a href="#privacy" data-close-drawer>الخصوصية</a>، وإن أي صورة رفعتها ملكك أو معاك حق تطبعها.</p>
       <p class="err" id="co-form-err" role="alert"></p>
     </form>`;
   foot.innerHTML = `<button class="btn btn-volt btn-block" type="submit" form="co-form" id="co-submit">أكّد الطلب</button>`;
@@ -335,10 +338,15 @@ function setCartQty(id, n) {
 }
 
 function bindDrawer() {
-  $('#cart-btn').addEventListener('click', openDrawer);
+  $$('#cart-btn, [data-open-cart]').forEach(b => b.addEventListener('click', openDrawer));
   $('#drawer-close').addEventListener('click', closeDrawer);
   $('#backdrop').addEventListener('click', closeDrawer);
   const d = $('#drawer');
+  // kept as typed, so leaving the form to read a policy loses nothing
+  d.addEventListener('input', e => {
+    const key = String(e.target.id || '').replace(/^co-/, '');
+    if (Object.prototype.hasOwnProperty.call(checkoutDraft, key)) checkoutDraft[key] = e.target.value;
+  });
   d.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeDrawer(); } else trapTab(d, e); });
   d.addEventListener('click', e => {
     const t = e.target;
@@ -359,7 +367,7 @@ function bindDrawer() {
   });
   d.addEventListener('change', e => {
     if (e.target.dataset.cqInput) setCartQty(e.target.dataset.cqInput, e.target.value);
-    if (e.target.id === 'co-gov') renderCheckoutTotals();
+    if (e.target.id === 'co-gov') { checkoutDraft.gov = e.target.value; renderCheckoutTotals(); }
   });
   d.addEventListener('submit', e => {
     if (e.target.id === 'coupon-form') {
@@ -377,6 +385,7 @@ function refreshStorefront() {
   renderReady();
   renderB2B();
   if (currentView === 'design') renderDesign();
+  if (currentView === 'info') renderInfo();
   if (drawerIsOpen() && drawerView === 'cart') withFocusKept(renderDrawer);
   updateBadge(false);
 }

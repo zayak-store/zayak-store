@@ -214,6 +214,15 @@ function renderPrice() {
   if (prevTotal !== undefined) tEl._val = prevTotal;
   countTo(tEl, pr.total);
   countTo($('#dz-total'), pr.total);
+  renderAskLink(pr);
+}
+/* "Ask about this piece": WhatsApp opens with the current choices already written. */
+function renderAskLink(pr) {
+  const a = $('#dz-ask'), color = C(dz.colorId);
+  const href = whatsappLink('أهلاً زيّك، عندي سؤال عن ' + pr.product.name + ' ' + (color ? color.name : '') +
+    '، مقاس ' + dz.size + '، طباعة ' + pr.method.name + '، الكمية ' + pr.qty + '.');
+  a.hidden = !href;
+  if (href) a.href = href;
 }
 
 /* ---------- customizer events ---------- */
@@ -371,6 +380,14 @@ function onDesignKey(e) {
 const UPLOAD_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };  // what the database accepts
 const UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
 let addingToCart = false;
+let uploadRefused = false;
+/* Why a picture did not upload, with a way to order anyway when uploads are paused. */
+function showUploadProblem(warn) {
+  if (!uploadRefused) { warn.textContent = 'الصورة مارفعتش. اتأكد من النت وجرّب تاني.'; return; }
+  const href = whatsappLink('أهلاً زيّك، عايز أبعتلكم تصميمي علشان أطلب.');
+  warn.innerHTML = 'رفع الصور واقف مؤقتًا. ' +
+    (href ? `<a class="link-btn" href="${esc(href)}" target="_blank" rel="noopener">ابعت التصميم على واتساب</a>` : 'جرّب تاني بعد شوية.');
+}
 function onUpload(e) {
   const file = e.target.files && e.target.files[0];
   const status = $('#up-status');
@@ -519,13 +536,15 @@ function designLabel(d) {
 /* The original file goes to the store once, the first time that picture is added to the cart. */
 async function sendUpload(upload) {
   const btn = $('#add-btn'), label = btn.textContent;
-  addingToCart = true; btn.disabled = true; btn.textContent = 'بنرفع التصميم…';
+  addingToCart = true; uploadRefused = false; btn.disabled = true; btn.textContent = 'بنرفع التصميم…';
   try {
     if (!upload.thumb) upload.thumb = await makeThumb(upload.url);
     if (!upload.path) upload.path = await uploadDesign(upload.file, UPLOAD_TYPES[upload.file.type]);
     return { kind: 'upload', url: upload.thumb || upload.url, file: upload.path };
   } catch (e) {
     console.warn('design upload failed', e);
+    // the database refuses new files once the hourly or daily cap is reached
+    uploadRefused = /row-level security/i.test(String(e && e.message));
     return null;
   } finally {
     addingToCart = false; btn.disabled = false; btn.textContent = label;
@@ -551,7 +570,7 @@ async function onAddToCart() {
   let design = designForCart();
   if (design && design.kind === 'upload') {
     design = await sendUpload(dz.upload);
-    if (!design) { warn.textContent = 'الصورة مارفعتش. اتأكد من النت وجرّب تاني.'; return; }
+    if (!design) { showUploadProblem(warn); return; }
   }
   const side = config.placements.indexOf('chest') === -1 && config.placements.indexOf('back') !== -1 ? 'back' : 'front';
   const preview = renderGarment({ productId: config.productId, colorId: config.colorId, side, design, placements: config.placements, printSize: config.printSize, scale: layout.scale, pos: layout.pos, rot: layout.rot, effect: config.methodId });
@@ -592,7 +611,7 @@ function bindDesign() {
   $$('#view-design [role=tab]').forEach(t => {
     t.addEventListener('click', () => selectTab(t.id.replace('tab-', '')));
     t.addEventListener('keydown', e => {
-      const order = ['upload', 'library', 'text', 'ai'];
+      const order = ['upload', 'library', 'text', 'ai'].filter(name => !$('#tab-' + name).hidden);
       let i = order.indexOf(dz.tab);
       // RTL: ArrowLeft moves forward visually
       if (e.key === 'ArrowLeft') i = (i + 1) % order.length; else if (e.key === 'ArrowRight') i = (i + order.length - 1) % order.length;

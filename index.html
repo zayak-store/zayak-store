@@ -6,11 +6,16 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FAFAF6">
 <title>زيّك ستور</title>
+<meta name="description" content="زيّك: صمّم تيشرتك أو هوديك وشوف السعر قبل ما تطلب. طباعة حسب الطلب وشحن لكل محافظات مصر.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="زيّك ستور · ماتلبسش زي حد. البس زيّك.">
+<meta property="og:description" content="صمّم قطعتك وشوف السعر قبل ما تطلب. شحن لكل مصر.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@700&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=4">
-<link rel="stylesheet" href="css/season-xmas.css?v=4">
+<link rel="stylesheet" href="css/styles.css?v=5">
+<link rel="stylesheet" href="css/mobile.css?v=5">
+<link rel="stylesheet" href="css/season-xmas.css?v=5">
 <script>
 /* Pick the theme before the page paints (no flash). Default is light; the visitor's choice is remembered. */
 (function () { try { if (localStorage.getItem('zayak-theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {} })();
@@ -289,13 +294,13 @@
           <button role="tab" type="button" id="tab-upload" aria-controls="tp-upload" aria-selected="false" tabindex="-1">ارفع تصميمك</button>
           <button role="tab" type="button" id="tab-library" aria-controls="tp-library" aria-selected="true">من المكتبة</button>
           <button role="tab" type="button" id="tab-text" aria-controls="tp-text" aria-selected="false" tabindex="-1">اكتب نص</button>
-          <button role="tab" type="button" id="tab-ai" aria-controls="tp-ai" aria-selected="false" tabindex="-1">ولّد بالـ AI</button>
+          <button role="tab" type="button" id="tab-ai" aria-controls="tp-ai" aria-selected="false" tabindex="-1" hidden>ولّد بالـ AI</button>
         </div>
         <div class="tabpanel" role="tabpanel" id="tp-upload" aria-labelledby="tab-upload" hidden>
           <label class="upload-drop" for="up-file">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#D6FF38" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
             <b>اختار صورة من جهازك</b>
-            <span class="hint">PNG بخلفية شفافة بيطلع أحسن، لحد 8 ميجا. الصورة بتترفع لما تضيف القطعة للسلة، ومحدش غيرنا بيشوفها.</span>
+            <span class="hint">PNG بخلفية شفافة بيطلع أحسن، لحد 8 ميجا. الصورة بتترفع لما تضيف القطعة للسلة، ومحدش غيرنا بيشوفها. ارفع بس صور ملكك أو معاك حق تطبعها.</span>
           </label>
           <input type="file" id="up-file" accept="image/png,image/jpeg,image/webp" class="visually-hidden">
           <p class="inline-note" id="up-status" aria-live="polite"></p>
@@ -327,6 +332,7 @@
       <section class="opt-step" aria-labelledby="st4"><h2 id="st4"><span class="sn">4</span>الطباعة</h2><div id="opt-print"></div></section>
       <section class="opt-step" aria-labelledby="st5"><h2 id="st5"><span class="sn">5</span>الكمية</h2><div id="opt-qty"></div></section>
       <section class="price-panel" aria-labelledby="pp-title"><h2 id="pp-title">تفاصيل السعر</h2><div id="price-lines"></div></section>
+      <p class="ask-wa"><a class="link-btn" id="dz-ask" href="#design" target="_blank" rel="noopener" hidden>اسأل عن القطعة دي على واتساب</a></p>
       <p class="inline-warn" id="dz-warn" role="alert"></p>
       <div class="dz-bar">
         <div class="tot"><small>الإجمالي</small><b class="num" id="dz-total">0</b></div>
@@ -336,6 +342,9 @@
     </div>
   </div>
 </main>
+
+<!-- ================= INFO (privacy, shipping, returns, contact — drawn by pages.js) ================= -->
+<main id="view-info" data-view="info" tabindex="-1" hidden></main>
 
 <!-- ================= ADMIN ================= -->
 <main id="view-admin" data-view="admin" tabindex="-1" hidden>
@@ -382,6 +391,13 @@
         <button type="button" data-size-guide>دليل المقاسات</button>
         <a href="#home" data-scroll="effects">أنواع الطباعة</a>
       </div>
+      <div>
+        <h3>سياسات</h3>
+        <a href="#shipping">الشحن والدفع</a>
+        <a href="#returns">الاستبدال والاسترجاع</a>
+        <a href="#privacy">الخصوصية</a>
+        <a href="#contact">تواصل معانا</a>
+      </div>
     </div>
     <p class="notice">نسخة تجريبية: الأسعار أرقام تجريبية، وبنأكدها معاك على واتساب قبل أي دفع.</p>
     <div class="footer-bottom">
@@ -395,6 +411,14 @@
 <a class="wa-float" id="wa-float" href="#" target="_blank" rel="noopener" aria-label="كلّمنا على واتساب" hidden>
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.3A8.5 8.5 0 1 1 20 11.5z"/><path d="M8.5 9.5c.3 2.5 2.5 4.7 5 5l1.2-1.3 2 1-.4 1.6c-3.8.3-8.4-4.3-8.1-8.1L9.8 7.3l1 2-1.3 1.2"/></svg>
 </a>
+
+<!-- phone bottom bar -->
+<nav class="tabbar" aria-label="التنقل السريع">
+  <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 10v10h12V10"/></svg>الرئيسية</a>
+  <a href="#home" data-scroll="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4L4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-1 1.5-2.4 2-4 2s-3-.5-4-2z"/></svg>تسوّق</a>
+  <a href="#design" data-nav="design"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16zM14 7l3 3"/></svg>صمّم</a>
+  <button type="button" data-open-cart aria-haspopup="dialog" aria-label="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8zM9 8V6a3 3 0 0 1 6 0v2"/></svg>السلة<span class="badge num" id="tab-count" hidden>0</span></button>
+</nav>
 
 <!-- reading progress -->
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -436,21 +460,22 @@
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script src="vendor/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous"></script>
-<script src="js/pure.js?v=4"></script>
-<script src="js/order-data.js?v=4"></script>
-<script src="js/core.js?v=4"></script>
-<script src="js/garment.js?v=4"></script>
-<script src="js/ui.js?v=4"></script>
-<script src="js/home.js?v=4"></script>
-<script src="js/designer.js?v=4"></script>
-<script src="js/cart.js?v=4"></script>
-<script src="js/admin.js?v=4"></script>
-<script src="js/admin-orders.js?v=4"></script>
-<script src="js/global.js?v=4"></script>
-<script src="js/garment3d.js?v=4"></script>
-<script src="js/api.js?v=4"></script>
-<script src="js/remote.js?v=4"></script>
-<script src="js/season-xmas.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
+<script src="js/pure.js?v=5"></script>
+<script src="js/order-data.js?v=5"></script>
+<script src="js/core.js?v=5"></script>
+<script src="js/garment.js?v=5"></script>
+<script src="js/ui.js?v=5"></script>
+<script src="js/home.js?v=5"></script>
+<script src="js/pages.js?v=5"></script>
+<script src="js/designer.js?v=5"></script>
+<script src="js/cart.js?v=5"></script>
+<script src="js/admin.js?v=5"></script>
+<script src="js/admin-orders.js?v=5"></script>
+<script src="js/global.js?v=5"></script>
+<script src="js/garment3d.js?v=5"></script>
+<script src="js/api.js?v=5"></script>
+<script src="js/remote.js?v=5"></script>
+<script src="js/season-xmas.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
 </body>
 </html>
