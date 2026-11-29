@@ -85,13 +85,59 @@ for (const [id, hex] of colors) {
 }
 
 /* ---------- real photos of ready-made pieces ---------- */
-const ready = {
-  'hoodie-light-blue': '10.43.41 PM', 'hoodie-brown': '10.43.42 PM', 'hoodie-charcoal': '10.43.43 PM (1)',
-  'hoodie-burgundy': '10.43.43 PM (2)', 'hoodie-teal': '10.43.43 PM', 'hoodie-grey': '10.34.13 PM',
-  'zip-grey': '10.34.12 PM', 'hoodie-red': '10.40.47 PM',
+// studio shots on a plain grey backdrop: cut out, to hang on the store's rail
+mkdirSync(out('rail'), { recursive: true })
+const hung = {
+  'light-blue': '10.43.41 PM', brown: '10.43.42 PM', charcoal: '10.43.43 PM (1)',
+  burgundy: '10.43.43 PM (2)', teal: '10.43.43 PM',
 }
+for (const [name, time] of Object.entries(hung)) {
+  const shot = await sharp(photo(time)).rotate().removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  const cut = await cutOut(shot.data, shot.info.width, shot.info.height)
+  await sharp(cut.rgba, { raw: { width: shot.info.width, height: shot.info.height, channels: 4 } })
+    .extract(cut.box).resize({ width: 520 }).webp({ quality: 80, alphaQuality: 90 }).toFile(out(`rail/${name}.webp`))
+}
+// shots on a shop wall or rack stay whole
+const ready = { 'hoodie-grey': '10.34.13 PM', 'zip-grey': '10.34.12 PM', 'hoodie-red': '10.40.47 PM' }
 for (const [name, time] of Object.entries(ready)) {
   await sharp(photo(time)).rotate().resize(640, 800, { fit: 'cover' }).webp({ quality: 78 }).toFile(out(`ready/${name}.webp`))
+}
+/** Removes the pale, colourless backdrop reachable from the edges. */
+async function cutOut(pixels, width, height) {
+  const backdrop = i => {
+    const r = pixels[i * 3], g = pixels[i * 3 + 1], b = pixels[i * 3 + 2]
+    return Math.min(r, g, b) > 112 && Math.max(r, g, b) - Math.min(r, g, b) < 22
+  }
+  const gone = new Uint8Array(width * height)
+  const todo = []
+  for (let x = 0; x < width; x++) todo.push(x, (height - 1) * width + x)
+  for (let y = 0; y < height; y++) todo.push(y * width, y * width + width - 1)
+  while (todo.length) {
+    const i = todo.pop()
+    if (gone[i] || !backdrop(i)) continue
+    gone[i] = 1
+    const x = i % width
+    if (x > 0) todo.push(i - 1)
+    if (x < width - 1) todo.push(i + 1)
+    if (i >= width) todo.push(i - width)
+    if (i < width * (height - 1)) todo.push(i + width)
+  }
+  const solid = Buffer.alloc(width * height)
+  for (let y = 2; y < height - 2; y++) for (let x = 2; x < width - 2; x++) {
+    const i = y * width + x
+    solid[i] = [i, i - 1, i + 1, i - width, i + width, i - 2, i + 2, i - 2 * width, i + 2 * width].some(n => gone[n]) ? 0 : 255
+  }
+  const soft = await sharp(solid, { raw: { width, height, channels: 1 } }).blur(0.9).toColourspace('b-w').raw().toBuffer()
+  const rgba = Buffer.alloc(width * height * 4)
+  let left = width, right = 0, top = height, bottom = 0
+  for (let i = 0; i < width * height; i++) {
+    rgba.set(pixels.subarray(i * 3, i * 3 + 3), i * 4)
+    rgba[i * 4 + 3] = soft[i]
+    if (soft[i] < 128) continue
+    const x = i % width, y = (i / width) | 0
+    left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y)
+  }
+  return { rgba, box: { left, top, width: right - left + 1, height: bottom - top + 1 } }
 }
 /* ---------- print close-ups: photos/fx/<method id>.png|jpg|webp, if any ---------- */
 const fxFolder = new URL('../../photos/fx/', import.meta.url)

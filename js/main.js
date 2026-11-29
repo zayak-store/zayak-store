@@ -12,6 +12,7 @@ function init() {
   bindGlobal();
   bindDesign();
   bindStore();
+  bindRail();
   bindDrawer();
   bindAdmin();
   updateBadge(false);

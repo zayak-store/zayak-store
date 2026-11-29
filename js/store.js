@@ -3,7 +3,7 @@
    STORE — real-photo hoodie mockups, ready designs that go straight to
    the cart, and the ready-made clothes (#store and the home section).
    ===================================================================== */
-const IMAGE_VERSION = 6;
+const IMAGE_VERSION = 7;
 /* Colours that have a hoodie photo (app/scripts/site-images.mjs); others are drawn. */
 const PHOTO_COLORS = ['black', 'white', 'offwhite', 'grey', 'navy', 'olive', 'beige'];
 const hoodiePhoto = colorId => `assets/hoodie/${colorId}.webp?v=${IMAGE_VERSION}`;
@@ -76,16 +76,14 @@ const pieceToggle = () => `<div class="seg piece-toggle" role="group" aria-label
   `<button type="button" data-piece="${id}" aria-pressed="${id === pieceNow()}">${esc(P(id).name)}</button>`).join('')}</div>`;
 
 function renderReady() {
+  renderHomeRail(); // rail.js
   $('#ready-piece').innerHTML = pieceToggle();
   $('#ready-grid').innerHTML = readyDesigns('all').slice(0, READY_ON_HOME).map(readyCard).join('');
 }
 
 /* ---------- ready-made clothes: real photos; price and sizes are confirmed on WhatsApp ---------- */
 const READY_CLOTHES = [
-  { image: 'hoodie-burgundy', name: 'هودي نبيتي' }, { image: 'hoodie-teal', name: 'هودي أخضر بترولي' },
-  { image: 'hoodie-light-blue', name: 'هودي لبني' }, { image: 'hoodie-brown', name: 'هودي بني' },
-  { image: 'hoodie-charcoal', name: 'هودي رمادي غامق' }, { image: 'hoodie-grey', name: 'هودي رمادي ملانج' },
-  { image: 'zip-grey', name: 'زيب هودي رمادي' }, { image: 'hoodie-red', name: 'هودي أحمر' }
+  { image: 'hoodie-grey', name: 'هودي رمادي ملانج' }, { image: 'zip-grey', name: 'زيب هودي رمادي' }, { image: 'hoodie-red', name: 'هودي أحمر' }
 ];
 function clothesCard(item) {
   const href = whatsappLink('أهلاً زيّك، عايز أعرف سعر ومقاسات ' + item.name + ' الجاهز.');
@@ -102,9 +100,15 @@ function renderStore() {
   $('#view-store').innerHTML = `<div class="wrap store">
     <div class="store-head"><div class="eyebrow">المتجر</div><h1>جاهز يتلبس</h1>
       <nav class="store-jump" aria-label="أقسام المتجر">
-        <button type="button" data-jump="store-designs">بتصميمات زيّك</button>
         <button type="button" data-jump="store-clothes">ملابس جاهزة</button>
+        <button type="button" data-jump="store-designs">بتصميمات زيّك</button>
       </nav></div>
+    <section id="store-clothes" aria-labelledby="store-clothes-title" tabindex="-1">
+      <h2 class="section-title" id="store-clothes-title">ملابس جاهزة سادة</h2>
+      <p class="muted">قطع جاهزة من غير طباعة، بصورها الحقيقية. اسحب الشماعة ودوس على القطعة.</p>
+      <div class="rail-host" id="store-rail"></div>
+      <div class="clothes-grid">${READY_CLOTHES.map(clothesCard).join('')}</div>
+    </section>
     <section id="store-designs" aria-labelledby="store-designs-title" tabindex="-1">
       <h2 class="section-title" id="store-designs-title">تيشرتات وهوديز بتصميماتنا</h2>
       <div class="store-filters">${pieceToggle()}
@@ -112,17 +116,14 @@ function renderStore() {
       </div>
       <div class="ready-grid" id="store-grid">${readyDesigns(storeSet).map(readyCard).join('')}</div>
     </section>
-    <section id="store-clothes" aria-labelledby="store-clothes-title" tabindex="-1">
-      <h2 class="section-title" id="store-clothes-title">ملابس جاهزة سادة</h2>
-      <p class="muted">قطع جاهزة من غير طباعة، بصورها الحقيقية.</p>
-      <div class="clothes-grid">${READY_CLOTHES.map(clothesCard).join('')}</div>
-    </section>
   </div>`;
+  renderStoreRail(); // rail.js
 }
 
 /* ---------- what the cards do ---------- */
-function quickAdd(card, designId) {
-  const config = quickConfig(pieceNow(), card.dataset.color, $('.quick-size', card).value);
+const quickAdd = (card, designId) => addReadyPiece(pieceNow(), card.dataset.color, $('.quick-size', card).value, designId);
+function addReadyPiece(productId, colorId, size, designId) {
+  const config = quickConfig(productId, colorId, size);
   const design = { kind: 'library', id: designId };
   const layout = { scale: 1, rot: 0, pos: { front: null, back: null } };
   const preview = renderGarment({ productId: config.productId, colorId: config.colorId, side: 'front', design, placements: config.placements, printSize: config.printSize, pos: layout.pos });
@@ -137,8 +138,8 @@ function recolorCard(card, colorId) {
   $('.stage', card).innerHTML = mockup(pieceNow(), colorId, card.dataset.design);
   $$('.cdot', card).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dot === colorId)));
 }
-function openInDesigner(card, designId) {
-  Object.assign(dz, { productId: pieceNow(), colorId: card.dataset.color, side: 'front', tab: 'library', design: { kind: 'library', id: designId }, pos: { front: null, back: null } });
+function openInDesigner(productId, colorId, designId) {
+  Object.assign(dz, { productId, colorId, side: 'front', tab: 'library', design: { kind: 'library', id: designId }, pos: { front: null, back: null } });
   if (dz.placements.indexOf('chest') === -1) dz.placements = ['chest'].concat(dz.placements);
   goDesign();
 }
@@ -149,7 +150,7 @@ function onStoreClick(e) {
   const card = t.closest('.ready-card');
   if (t.dataset.dot) recolorCard(card, t.dataset.dot);
   else if (t.dataset.quickAdd) quickAdd(card, t.dataset.quickAdd);
-  else if (t.dataset.orderDesign) openInDesigner(card, t.dataset.orderDesign);
+  else if (t.dataset.orderDesign) openInDesigner(pieceNow(), card.dataset.color, t.dataset.orderDesign);
   else if (t.dataset.set) { storeSet = t.dataset.set; withFocusKept(renderStore); $(`[data-set="${storeSet}"]`).focus(); }
   else if (t.dataset.piece) { readyPiece = t.dataset.piece; redrawCards(); const b = $(`#view-${currentView} [data-piece="${readyPiece}"]`); if (b) b.focus(); }
   else if (t.dataset.jump) scrollToSection(t.dataset.jump);

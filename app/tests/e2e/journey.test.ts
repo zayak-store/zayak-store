@@ -124,7 +124,7 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     await page.click('#store-grid [data-quick-add="rayek"]')
     expect(await page.run('store.cart[0].config.productId')).toBe('tee')
     const links = await page.run<string[]>('[...document.querySelectorAll(".clothes-card a")].map(a => decodeURIComponent(a.href))')
-    expect(links.length).toBeGreaterThan(5)
+    expect(links).toHaveLength(3)
     expect(links[0]).toContain('الجاهز')
   })
 
@@ -132,7 +132,7 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     await open('#store')
     await page.waitFor('document.querySelector(".clothes-card img")')
     const broken = await page.run<string[]>(`(async () => {
-      const urls = [...READY_CLOTHES.map(c => 'assets/ready/' + c.image + '.webp'), ...cat().colors.map(c => hoodiePhoto(c.id))]
+      const urls = [...READY_CLOTHES.map(c => 'assets/ready/' + c.image + '.webp'), ...HUNG_CLOTHES.map(c => railPhoto(c.image)), ...cat().colors.map(c => hoodiePhoto(c.id))]
       const results = await Promise.all(urls.map(u => new Promise(done => { const i = new Image(); i.onload = () => done(''); i.onerror = () => done(u); i.src = u })))
       return results.filter(Boolean)
     })()`)
@@ -143,6 +143,58 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     await open()
     await page.click('[data-hero-color="navy"]')
     await page.waitFor(`document.querySelector('#hero-stage .layer:not(.off) img').getAttribute('src').includes('navy')`)
+  })
+
+  describe('the clothing rail', () => {
+    const waLink = () => page.run<string>('decodeURIComponent(document.querySelector("#sheet-body a").href)')
+
+    test('a ready-made piece opens with its sizes and asks on WhatsApp', async () => {
+      await open('#store')
+      await page.click('#store-rail .hanger:nth-child(2)')
+      expect(await text('#sheet-title')).toBe('هودي أخضر بترولي')
+      await page.click('#sheet-body [data-rail-size="XL"]')
+      expect(await waLink()).toContain('هودي أخضر بترولي الجاهز مقاس XL')
+      await page.run(`document.querySelector('#sheet').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
+      expect(await visible('#sheet')).toBe(false)
+      expect(await page.run('document.activeElement.dataset.railClothes')).toBe('1')
+      expect(page.errors).toEqual([])
+    })
+
+    test('a design from the home rail goes to the cart in the chosen colour and size, and is ordered', async () => {
+      await open()
+      await page.click('#home-rail [data-rail-design="rayek"]')
+      await page.click('#sheet-body [data-rail-tint="navy"]')
+      await page.click('#sheet-body [data-rail-size="XXL"]')
+      await page.click('#sheet-body [data-rail-add]')
+      await page.waitFor('store.cart.length === 1')
+      expect(await visible('#sheet')).toBe(false)
+      await toCheckout()
+      await fillCheckout()
+      await confirmOrder()
+      expect((await orders())[0].items[0]).toMatchObject({
+        size: 'XXL', config: { productId: 'hoodie', colorId: 'navy' }, design: { kind: 'library', id: 'rayek' },
+      })
+      expect(page.errors).toEqual([])
+    })
+
+    test('the arrows slide the rail, and nothing sways when motion is reduced', async () => {
+      await open()
+      const at = () => page.run<number>('document.querySelector("#home-rail .rail").scrollLeft')
+      expect(await at()).toBe(0)
+      await page.click('#home-rail [data-rail-step="1"]')
+      await page.waitFor('document.querySelector("#home-rail .rail").scrollLeft > 0')
+      expect(await page.run('getComputedStyle(document.querySelector("#home-rail .swing")).animationName')).toBe('none')
+    })
+
+    test('on a phone the rail scrolls inside itself', async () => {
+      await page.resize(360, 740, true)
+      for (const hash of ['', '#store']) {
+        await open(hash)
+        expect(await page.run('document.documentElement.scrollWidth - window.innerWidth')).toBeLessThanOrEqual(0)
+        const host = hash ? '#store-rail' : '#home-rail'
+        expect(await page.run(`(() => { const r = document.querySelector('${host} .rail'); return r.scrollWidth > r.clientWidth })()`)).toBe(true)
+      }
+    })
   })
 
   test('an uploaded picture is stored privately and needs a deposit', async () => {
