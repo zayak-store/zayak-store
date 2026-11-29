@@ -63,15 +63,6 @@ function bindGlobal() {
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
 
-  $('#ready-grid').addEventListener('click', e => {
-    const dot = e.target.closest('.cdot');
-    if (dot) { onReadyDot(dot); return; }
-    const b = e.target.closest('[data-order-design]');
-    if (!b) return;
-    Object.assign(dz, { productId: 'tee', colorId: b.dataset.color, side: 'front', tab: 'library', design: { kind: 'library', id: b.dataset.orderDesign }, fx: 0.5, fy: 0.2 });
-    if (!dz.placements.length || dz.placements.indexOf('chest') === -1) dz.placements = ['chest'].concat(dz.placements);
-    goDesign();
-  });
   $('#b2b-range').addEventListener('input', renderB2B);
   $('#b2b-cta').addEventListener('click', () => {
     const qty = Number($('#b2b-range').value) || 1, cfg = b2bConfig(qty);

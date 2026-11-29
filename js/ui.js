@@ -71,7 +71,7 @@ function countTo(el, value, suffix) {
    ROUTER — plain hashes only: #home (default), #design, #admin, and the
    info pages of pages.js (all drawn in #view-info)
    ===================================================================== */
-const VIEWS = ['home', 'design', 'info', 'admin'];
+const VIEWS = ['home', 'store', 'design', 'account', 'info', 'admin'];
 let currentView = null;
 let currentPage = null;       // the view, or the name of the info page inside it
 let pendingScroll = null;
@@ -86,7 +86,9 @@ function route() {
   VIEWS.forEach(name => { $('#view-' + name).hidden = name !== v; });
   $$('[data-nav]').forEach(a => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   closeMenu();
+  if (v === 'store') renderStore();
   if (v === 'design') renderDesign();
+  if (v === 'account') openAccount();
   if (v === 'info') renderInfo(info);
   if (v === 'admin') openAdmin();
   if (pendingScroll && v === 'home') {

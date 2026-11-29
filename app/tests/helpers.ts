@@ -23,6 +23,9 @@ export async function createDb(migrations: string[]): Promise<PGlite> {
     create schema auth;
     create function auth.jwt() returns jsonb language sql stable as
       $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
+    create table auth.users (id uuid primary key);
     create schema storage;
     create table storage.buckets (id text primary key, name text, public boolean,
       file_size_limit bigint, allowed_mime_types text[]);
@@ -45,6 +48,8 @@ export function roles(db: () => PGlite) {
     }
   }
   return {
+    /** A signed-in customer, identified as Supabase does it: by the token's subject. */
+    customer: (id: string) => <T>(run: () => Promise<T>) => asRole('authenticated', { sub: id }, run),
     anon: <T>(run: () => Promise<T>) => asRole('anon', {}, run),
     admin: <T>(run: () => Promise<T>) => asRole('authenticated', { app_metadata: { role: 'admin' } }, run),
     // user_metadata is writable by the user, so it must grant nothing

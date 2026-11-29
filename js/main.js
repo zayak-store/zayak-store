@@ -11,6 +11,7 @@ function init() {
   revealInit();
   bindGlobal();
   bindDesign();
+  bindStore();
   bindDrawer();
   bindAdmin();
   updateBadge(false);
@@ -20,5 +21,6 @@ function init() {
   updateScrollFx();
   if (currentView === 'home') heroHeadlineEntrance();
   syncCatalog();
+  initAccount();
 }
 init();

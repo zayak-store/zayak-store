@@ -12,5 +12,8 @@
 - قاعدة البيانات والاختبارات: `app/supabase/migrations` و `app/tests` (`npm test` جوه `app`).
 - الاختبارات فيها رحلة الشرا والأدمن والموبايل في متصفح حقيقي (`app/tests/e2e`). محتاجة Chrome أو Edge متثبت (أو `ZAYAK_BROWSER`)، ومابتتصلش بقاعدة البيانات الحقيقية.
 - أي تعديل في ملفات `js/` أو `css/` لازم معاه رقم `?v=` جديد في `index.html`.
+- `#store` المتجر (`js/store.js`)، و`#account` حساب العميل بجوجل و"طلباتي" (`js/account.js`، الزرار بيظهر لما جوجل يتفعل في Supabase).
+- صور `assets/` بيطلّعها `node app/scripts/site-images.mjs` من فولدر `photos/` المحلي. لو الصور اتغيرت غيّر `IMAGE_VERSION` في `js/store.js`.
+- التصميمات في `js/core.js` و`js/designs.js`.
 
 ماتلبسش زي حد. البس زيّك.

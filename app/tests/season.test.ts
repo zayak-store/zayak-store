@@ -11,7 +11,7 @@ const XMAS = ['xmasflake', 'xmashat', 'xmastree', 'xmasgreet'] // library order
 /** core.js reads `window` while loading, so it gets an empty one. */
 function loadCore(): any {
   const sandbox = createContext({ window: {} })
-  runInContext(`${read('pure.js')}\n${read('core.js')}
+  runInContext(`${read('pure.js')}\n${read('designs.js')}\n${read('core.js')}
     globalThis.api = { LIB, libById, libShown, activeSeasons }`, sandbox)
   return (sandbox as any).api
 }
@@ -35,6 +35,20 @@ describe('seasonal designs in the library', () => {
     const ids = shownIds(core)
     expect(ids.slice(0, XMAS.length)).toEqual(XMAS)
     expect(ids).toHaveLength(core.LIB.length)
+  })
+})
+
+describe('youth designs', () => {
+  const core = loadCore()
+  const ids: string[] = plain(core.LIB.filter((d: any) => d.set === 'youth').map((d: any) => d.id))
+
+  test('each draws, and has an id the database accepts', () => {
+    expect(ids.length).toBeGreaterThanOrEqual(10)
+    expect(new Set(core.LIB.map((d: any) => d.id)).size).toBe(core.LIB.length)
+    for (const id of ids) {
+      expect(id).toMatch(/^[a-z0-9]{1,20}$/)
+      expect(core.libById(id).svg('#000', '#fff'), id).toMatch(/^<(?![\s\S]*(undefined|NaN))/)
+    }
   })
 })
 

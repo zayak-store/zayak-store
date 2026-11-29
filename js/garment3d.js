@@ -405,21 +405,6 @@ function init3dDesigner() {
   } catch (e) { garment3d = null; host.remove(); }
 }
 
-/* ---------- 3D in the hero ---------- */
-let hero3d = null;
-function heroLook(f) { return { productId: f.p, colorId: f.c, design: { kind: 'library', id: f.d }, placements: ['chest'], printSize: 'A4', scale: 1, pos: null, fx: 0.5, fy: 0.25, effect: HERO_METHOD_ID[f.m] }; }
-function init3dHero() {
-  if (!window.THREE || !webglOk()) return;
-  const tilt = $('#hero-tilt');
-  const host = document.createElement('div'); host.className = 'g3d-host';
-  tilt.appendChild(host);
-  try {
-    hero3d = new Garment3D(host, { interactive: true, sway: true });
-    $('#hero-stage').classList.add('is-3d');
-    hero3d.update(heroLook(heroFrame()));
-  } catch (e) { hero3d = null; host.remove(); }
-}
-
 /* "جرّب X في المصمم": set up a selection where that method is actually allowed, then open the customizer. */
 function tryMethod(id) {
   const c = cat();

@@ -20,7 +20,7 @@ const WAIT_TIMEOUT_MS = 10_000
 const POLL_MS = 50
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
-export interface Reply { status: number; type?: string; body?: string | Buffer }
+export interface Reply { status: number; type?: string; body?: string | Buffer; location?: string }
 export type Handler = (request: { url: URL; method: string; headers: Record<string, string>; body: string }) => Promise<Reply>
 
 export interface Page {
@@ -89,6 +89,7 @@ export async function openPage(handle: Handler): Promise<Page> {
           { name: 'Access-Control-Allow-Headers', value: 'authorization, apikey, content-type, prefer' },
           { name: 'Access-Control-Allow-Methods', value: 'GET,POST,PATCH,DELETE,OPTIONS' },
           { name: 'Cache-Control', value: 'no-store' },
+          ...(reply.location ? [{ name: 'Location', value: reply.location }] : []),
         ],
         body: Buffer.from(reply.body ?? '').toString('base64'),
       })

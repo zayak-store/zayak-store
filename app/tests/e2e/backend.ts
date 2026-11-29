@@ -1,6 +1,7 @@
 // A stand-in for Supabase: the site's files from disk, and its API answered by an
 // in-process database built from the real migrations.
 import type { PGlite } from '@electric-sql/pglite'
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { createDb, roles } from '../helpers'
@@ -10,9 +11,13 @@ export const SITE = 'http://127.0.0.1:4599'
 export const ADMIN = { email: 'owner@zayak.test', password: 'local-test-only' }
 const API_HOST = 'ymhsfvgdbypzuboegitg.supabase.co'
 const ADMIN_TOKEN = 'test-admin-token'
+const CUSTOMER_TOKEN = 'test-customer-token'
+export const CUSTOMER = { id: '00000000-0000-4000-8000-00000000000a', email: 'sara@zayak.test', name: 'سارة تجربة' }
 const MIGRATIONS = ['0001_init.sql', '0002_storage.sql', '0003_seed.sql', '0004_grants.sql',
-  '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0008_upload_limit.sql']
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' }
+  '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0008_upload_limit.sql', '0009_customer_orders.sql']
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp',
+}
 const ADMIN_TABLES: Record<string, string> = { products: 'slug', fabrics: 'id', print_methods: 'id', offers: 'id', coupons: 'code' }
 const IDENTIFIER = /^[a-z_]+$/
 
@@ -22,9 +27,14 @@ export async function createBackend() {
   const db: PGlite = await createDb(MIGRATIONS)
   const as = roles(() => db)
   const log: string[] = []
+  await db.query('insert into auth.users (id) values ($1)', [CUSTOMER.id])
+  /** What Supabase reports about Google sign-in; tests switch it. */
+  const auth = { google: true }
+  let challenge = ''
 
-  async function api(method: string, url: URL, admin: boolean, body: string): Promise<Reply> {
-    const who = admin ? as.admin : as.anon
+  async function api(method: string, url: URL, token: string, body: string): Promise<Reply> {
+    const admin = token === ADMIN_TOKEN, customer = token === CUSTOMER_TOKEN
+    const who = admin ? as.admin : customer ? as.customer(CUSTOMER.id) : as.anon
     const path = url.pathname
     const input = body && body.startsWith('{') ? JSON.parse(body) : {}
     const one = async (sql: string, values: unknown[]) =>
@@ -44,15 +54,28 @@ export async function createBackend() {
       await who(() => db.query(`insert into storage.objects (bucket_id, name) values ('designs', $1)`, [name]))
       return json({ Key: 'designs/' + name })
     }
+    if (path === '/auth/v1/settings') return json({ external: { google: auth.google } })
+    if (path === '/auth/v1/authorize') {
+      challenge = url.searchParams.get('code_challenge') ?? ''
+      return { status: 302, location: url.searchParams.get('redirect_to') + '?code=one-time-code' }
+    }
+    if (path === '/auth/v1/token' && url.searchParams.get('grant_type') === 'pkce') {
+      // as Supabase does: the verifier must hash to the challenge sent with the sign-in
+      const proof = createHash('sha256').update(String(input.code_verifier)).digest('base64url')
+      if (input.auth_code !== 'one-time-code' || proof !== challenge) return json({ msg: 'invalid grant' }, 400)
+      return json({ access_token: CUSTOMER_TOKEN, refresh_token: 'r', expires_in: 3600,
+        user: { id: CUSTOMER.id, email: CUSTOMER.email, user_metadata: { full_name: CUSTOMER.name } } })
+    }
     if (path === '/auth/v1/token') {
       if (input.email !== ADMIN.email || input.password !== ADMIN.password) return json({ msg: 'Invalid login credentials' }, 400)
       return json({ access_token: ADMIN_TOKEN, refresh_token: 'r', expires_in: 3600, user: { email: ADMIN.email, app_metadata: { role: 'admin' } } })
     }
     if (path === '/auth/v1/logout') return { status: 204 }
     if (path === '/rest/v1/orders' && method === 'GET') {
+      const mine = url.searchParams.get('user_id')?.replace('eq.', '') ?? null
       return json((await who(() => db.query(
         `select o.*, coalesce((select jsonb_agg(to_jsonb(i)) from order_items i where i.order_id = o.id), '[]') order_items
-           from orders o order by o.created_at desc limit 200`))).rows)
+           from orders o where $1::uuid is null or o.user_id = $1::uuid order by o.created_at desc limit 200`, [mine]))).rows)
     }
 
     const table = path.replace('/rest/v1/', '')
@@ -96,7 +119,7 @@ export async function createBackend() {
     log.push(`${method} ${url.pathname}`)
     const token = Object.entries(headers).find(([k]) => k.toLowerCase() === 'authorization')?.[1]
     return inTurn(async () => {
-      try { return await api(method, url, token === 'Bearer ' + ADMIN_TOKEN, body) }
+      try { return await api(method, url, token?.replace('Bearer ', '') ?? '', body) }
       catch (error) {
         const e = error as { message: string; code?: string }
         return json({ message: e.message, code: e.code }, 400)
@@ -105,7 +128,7 @@ export async function createBackend() {
   }
 
   return {
-    db, handle, log,
+    db, handle, log, auth,
     query: <T = any>(sql: string, values: unknown[] = []) => inTurn(async () => (await db.query<T>(sql, values)).rows),
   }
 }

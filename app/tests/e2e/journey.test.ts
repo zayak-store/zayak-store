@@ -1,6 +1,6 @@
 // What a customer and the owner do on the site, in a real browser.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
-import { ADMIN, SITE, createBackend } from './backend'
+import { ADMIN, CUSTOMER, SITE, createBackend } from './backend'
 import { browserPath, openPage, type Page } from './browser'
 
 if (!browserPath) console.warn('No Chrome or Edge found: browser tests are skipped. Set ZAYAK_BROWSER to its path.')
@@ -79,7 +79,7 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
   })
 
   test('a ready design is ordered with cash on delivery', async () => {
-    await open()
+    await open('#store')
     await page.click('[data-order-design="equal"]')
     await page.waitFor(`currentView === 'design'`)
     await addFromDesigner()
@@ -96,6 +96,53 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     expect(await page.run('store.cart.length')).toBe(0)
     expect(await page.run('decodeURIComponent(document.querySelector("#drawer-foot a").href)')).toContain(number)
     expect(page.errors).toEqual([])
+  })
+
+  test('the menu opens the store, where a piece goes to the cart in one tap and is ordered', async () => {
+    await open()
+    await page.click('.nav a[href="#store"]')
+    await page.waitFor(`currentView === 'store' && document.querySelector('#store-grid .ready-card')`)
+    await page.click('[data-set="youth"]')
+    expect(await page.run('[...document.querySelectorAll("#store-grid .ready-card")].every(c => libById(c.dataset.design).set === "youth")')).toBe(true)
+    await page.click('#store-grid [data-design="coffee"] [data-dot="olive"]')
+    await page.fill('#store-grid [data-design="coffee"] .quick-size', 'XL')
+    await page.click('#store-grid [data-quick-add="coffee"]')
+    await page.waitFor('store.cart.length === 1')
+    await toCheckout()
+    await fillCheckout()
+    await confirmOrder()
+    expect((await orders())[0].items[0]).toMatchObject({
+      size: 'XL', config: { productId: 'hoodie', colorId: 'olive' }, design: { kind: 'library', id: 'coffee' },
+    })
+    expect(page.errors).toEqual([])
+  })
+
+  test('the store switches the piece and offers the ready-made clothes on WhatsApp', async () => {
+    await open('#store')
+    await page.click('#view-store [data-piece="tee"]')
+    await page.waitFor(`document.querySelector('#store-grid .stage svg.garment')`)
+    await page.click('#store-grid [data-quick-add="rayek"]')
+    expect(await page.run('store.cart[0].config.productId')).toBe('tee')
+    const links = await page.run<string[]>('[...document.querySelectorAll(".clothes-card a")].map(a => decodeURIComponent(a.href))')
+    expect(links.length).toBeGreaterThan(5)
+    expect(links[0]).toContain('الجاهز')
+  })
+
+  test('every store and hero picture loads', async () => {
+    await open('#store')
+    await page.waitFor('document.querySelector(".clothes-card img")')
+    const broken = await page.run<string[]>(`(async () => {
+      const urls = [...READY_CLOTHES.map(c => 'assets/ready/' + c.image + '.webp'), ...cat().colors.map(c => hoodiePhoto(c.id))]
+      const results = await Promise.all(urls.map(u => new Promise(done => { const i = new Image(); i.onload = () => done(''); i.onerror = () => done(u); i.src = u })))
+      return results.filter(Boolean)
+    })()`)
+    expect(broken).toEqual([])
+  })
+
+  test('the hero hoodie changes to the chosen colour', async () => {
+    await open()
+    await page.click('[data-hero-color="navy"]')
+    await page.waitFor(`document.querySelector('#hero-stage .layer:not(.off) img').getAttribute('src').includes('navy')`)
   })
 
   test('an uploaded picture is stored privately and needs a deposit', async () => {
@@ -244,10 +291,63 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     expect(await page.run('document.querySelector("#co-name").value')).toBe('اسم متكتوب')
   })
 
+  describe('a customer account', () => {
+    const signIn = async () => {
+      await open('#account')
+      await page.click('[data-google]')
+      await page.waitFor(`typeof currentCustomer === 'function' && currentCustomer() && currentView === 'account'`, 'the session after returning from Google')
+    }
+
+    test('the sign-in link stays hidden while Google is switched off', async () => {
+      backend.auth.google = false
+      try {
+        await open('#account')
+        await page.waitFor(`document.querySelector('#view-account').textContent.includes('لسه مش متاح')`)
+        expect(await visible('.topbar [data-account-link]')).toBe(false)
+        expect(await page.run('!!document.querySelector("[data-google]")')).toBe(false)
+      } finally { backend.auth.google = true }
+    })
+
+    test('signing in with Google returns to the account page with a clean address', async () => {
+      await signIn()
+      expect(await page.run('location.search.includes("code=")')).toBe(false)
+      expect(await page.run('location.hash')).toBe('#account')
+      expect(await text('#view-account')).toContain(CUSTOMER.email)
+      expect(await visible('.topbar [data-account-link]')).toBe(true)
+      expect(page.errors).toEqual([])
+    })
+
+    test('an order made while signed in appears under my orders, and signing out hides it', async () => {
+      await signIn()
+      await page.run(`location.hash = 'design'`)
+      await addFromDesigner()
+      await toCheckout()
+      expect(await page.run('document.querySelector("#co-name").value')).toBe(CUSTOMER.name)
+      await fillCheckout()
+      const number = await confirmOrder()
+      expect((await orders())[0].user_id).toBe(CUSTOMER.id)
+      await page.click('#drawer-close')
+      await page.run(`location.hash = 'account'`)
+      await page.waitFor(`document.querySelector('#view-account .order-card')`)
+      expect(await text('#view-account .order-card')).toContain(number)
+      await page.click('[data-signout]')
+      await page.waitFor(`!currentCustomer() && !document.querySelector('#view-account .order-card')`)
+    })
+
+    test('a guest order belongs to no account', async () => {
+      await open('#design')
+      await addFromDesigner()
+      await toCheckout()
+      await fillCheckout()
+      await confirmOrder()
+      expect((await orders())[0].user_id).toBeNull()
+    })
+  })
+
   describe('on a 360px phone', () => {
     const overflow = () => page.run<number>('document.documentElement.scrollWidth - window.innerWidth')
 
-    test.each(['', '#design', '#shipping', '#privacy', '#admin'])('page "%s" fits the screen', async hash => {
+    test.each(['', '#store', '#design', '#account', '#shipping', '#privacy', '#admin'])('page "%s" fits the screen', async hash => {
       await page.resize(360, 740, true)
       await open(hash)
       expect(await overflow()).toBeLessThanOrEqual(0)

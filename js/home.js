@@ -2,26 +2,26 @@
 /* =====================================================================
    HOME
    ===================================================================== */
+/* The hero is the photographed hoodie (store.js), turning through colours and designs. */
 const HERO_FRAMES = [
-  { p: 'tee', c: 'black', d: 'equal', m: 'DTF' },
-  { p: 'hoodie', c: 'offwhite', d: 'sun', m: 'تطريز' },
-  { p: 'oversize', c: 'olive', d: 'waves', m: 'سكرين' },
-  { p: 'sweat', c: 'navy', d: 'mood', m: 'فوم' },
-  { p: 'tee', c: 'beige', d: 'pyramids', m: 'رابر' },
-  { p: 'hoodie', c: 'black', d: 'rahty', m: 'DTF' }
+  { c: 'black', d: 'rayek' },
+  { c: 'offwhite', d: 'coffee' },
+  { c: 'olive', d: 'cairo' },
+  { c: 'navy', d: 'sahran' },
+  { c: 'beige', d: 'mazagy' },
+  { c: 'grey', d: 'cat' },
+  { c: 'white', d: 'level' }
 ];
-const HERO_METHOD_ID = { 'DTF': 'dtf', 'تطريز': 'emb', 'سكرين': 'screen', 'فوم': 'foam', 'رابر': 'rubber' };
 let heroIdx = 0, heroTimer = null, heroOnScreen = true, heroInView = true;
 let heroPaused = false, heroColor = null, heroResumeT = null; // set when the visitor picks a colour
 function heroFrame() { const f = HERO_FRAMES[heroIdx]; return heroColor ? Object.assign({}, f, { c: heroColor }) : f; }
-function heroFrameSvg(f, prevColorId) { return renderGarment({ productId: f.p, colorId: f.c, prevColorId, side: 'front', design: { kind: 'library', id: f.d }, placements: ['chest'], printSize: 'A4', scale: 1, fx: 0.5, fy: 0.25, effect: HERO_METHOD_ID[f.m] }); }
-function heroTagText(f) { return P(f.p).name + ' ' + C(f.c).name + ' · ' + f.m; }
+function heroFrameSvg(f) { return photoHoodie(f.c, f.d); }
+function heroTagText(f) { const d = libById(f.d); return 'هودي ' + C(f.c).name + (d ? ' · ' + d.name : ''); }
 function heroInit() {
   $('#hero-a').innerHTML = heroFrameSvg(HERO_FRAMES[0]);
   $('#hero-tag').textContent = heroTagText(HERO_FRAMES[0]);
   renderHeroSwatches();
-  init3dHero();
-  if (!hero3d) heroTiltInit(); // the 3D model has its own motion
+  PHOTO_COLORS.forEach(id => { new Image().src = hoodiePhoto(id); }); // no blank frame when the colour changes
   if (reduceMotion) { $('#hero-stage').classList.add('idle'); return; } // static garment, no cycling
   const stage = $('#hero-stage');
   if ('IntersectionObserver' in window) {
@@ -44,7 +44,6 @@ function heroStep() {
   heroColor = null;
   $('#hero-tag').textContent = heroTagText(HERO_FRAMES[heroIdx]);
   markHeroSwatches();
-  if (hero3d) { hero3d.update(heroLook(HERO_FRAMES[heroIdx])); return; }
   const a = $('#hero-a'), b = $('#hero-b');
   const showing = a.classList.contains('off') ? b : a;
   const next = showing === a ? b : a;
@@ -64,29 +63,15 @@ function markHeroSwatches() { const cur = heroFrame().c; $$('#hero-swatches .hs'
 function heroPick(colorId) {
   const a = $('#hero-a');
   const showing = a.classList.contains('off') ? $('#hero-b') : a;
-  const prev = heroFrame().c;
   heroColor = colorId;
   const f = heroFrame();
-  if (hero3d) hero3d.update(heroLook(f)); else showing.innerHTML = heroFrameSvg(f, prev);
+  showing.innerHTML = heroFrameSvg(f);
   $('#hero-tag').textContent = heroTagText(f);
   markHeroSwatches();
   heroPaused = true; heroSync();
   clearTimeout(heroResumeT);
   heroResumeT = setTimeout(() => { heroPaused = false; heroSync(); }, 7000);
 }
-/* Gentle 3D tilt that follows the mouse (desktop only, off with reduced motion). */
-function heroTiltInit() {
-  if (reduceMotion || !(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches)) return;
-  const st = $('#hero-stage'), t = $('#hero-tilt');
-  st.addEventListener('pointermove', e => {
-    const r = st.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    t.style.setProperty('--ry', (x * 16).toFixed(2) + 'deg');
-    t.style.setProperty('--rx', (-y * 10).toFixed(2) + 'deg');
-  });
-  st.addEventListener('pointerleave', () => { t.style.setProperty('--ry', '0deg'); t.style.setProperty('--rx', '0deg'); });
-}
-
 function heroHeadlineEntrance() {
   if (reduceMotion) return;
   const words = $$('.hero h1 .w');
@@ -115,47 +100,10 @@ function revealInit() {
   $$('.reveal').forEach(el => io.observe(el));
 }
 
-/* Price shown on ready-design cards: regular tee, light cotton, DTF chest A4, 1 piece. */
-function readyConfig() { return { productId: 'tee', fabricId: 'light', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1 }; }
 function priceHtml(pr) {
   if (!pr) return '';
   return pr.offerPct ? `${fmt(pr.unit)}<s>${fmt(pr.unitBeforeOffer)}</s>` : fmt(pr.unit);
 }
-const READY_COLORS = ['black', 'offwhite', 'olive', 'navy', 'white', 'grey'];
-const READY_DOTS = ['black', 'white', 'navy', 'olive', 'beige'];
-function readyGarment(designId, colorId, prevColorId) {
-  return renderGarment({ productId: 'tee', colorId, prevColorId, side: 'front', design: { kind: 'library', id: designId }, placements: ['chest'], printSize: 'A4', scale: 1, fx: 0.5, fy: 0.25 });
-}
-function renderReady() {
-  const pr = computePrice(readyConfig(), cat(), store.offers);
-  $('#ready-grid').innerHTML = libShown().filter(d => d.ready).map((d, i) => {
-    const col = READY_COLORS[i % READY_COLORS.length];
-    const dots = READY_DOTS.concat(READY_DOTS.indexOf(col) === -1 ? [col] : []).map(cid => {
-      const c = C(cid);
-      return c ? `<button type="button" class="cdot" data-dot="${cid}" aria-label="${esc(d.name)} على ${esc(c.name)}" aria-pressed="${cid === col}"><i style="background:${c.hex}"></i></button>` : '';
-    }).join('');
-    return `
-    <article class="ready-card" data-design="${d.id}">
-      <div class="stage">${readyGarment(d.id, col)}</div>
-      <div class="body">
-        <h3>${esc(d.name)}</h3>
-        <span class="price num">${priceHtml(pr)}</span>
-        <div class="cdots" role="group" aria-label="جرّب لون">${dots}</div>
-        <button class="btn btn-dark btn-sm btn-block" type="button" data-order-design="${d.id}" data-color="${col}">اطلبها</button>
-      </div>
-    </article>`;
-  }).join('');
-}
-/* Colour dot on a ready card: recolour that card only (crossfade) and remember it for "اطلبها". */
-function onReadyDot(btn) {
-  const card = btn.closest('.ready-card'), order = $('[data-order-design]', card);
-  const prev = order.dataset.color, next = btn.dataset.dot;
-  if (prev === next) return;
-  $('.stage', card).innerHTML = readyGarment(card.dataset.design, next, prev);
-  order.dataset.color = next;
-  $$('.cdot', card).forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-}
-
 /* ---------- categories ("اختار قطعتك") ---------- */
 const CAT_LOOK = { tee: ['black', 'equal'], oversize: ['offwhite', 'waves'], hoodie: ['olive', 'sun'], sweat: ['navy', 'mood'] };
 function renderCats() {
@@ -209,6 +157,13 @@ function fxSwatchSvg(methodId) {
     <rect width="400" height="300" fill="url(#${id}l)"/>
   </svg>`;
 }
+/* Close-up pictures of each print. Add a method id here once assets/fx/<id>.webp exists
+   (app/scripts/site-images.mjs builds it from photos/fx/<id>.png); until then it is drawn. */
+const FX_PHOTOS = [];
+function fxPicture(m) {
+  if (FX_PHOTOS.indexOf(m.id) === -1) return fxSwatchSvg(m.id);
+  return `<figure class="fx-photo"><img src="assets/fx/${m.id}.webp?v=${IMAGE_VERSION}" alt="شكل طباعة ${esc(m.name)} على القماش" loading="lazy"><figcaption>صورة توضيحية</figcaption></figure>`;
+}
 let fxCurrent = 'foam';
 function renderFx(animate) {
   const c = cat();
@@ -220,7 +175,7 @@ function renderFx(animate) {
   const info = fxInfo(m.id);
   $('#fx-panel').setAttribute('aria-labelledby', 'fxt-' + m.id);
   $('#fx-panel').innerHTML = `
-    <div class="fx-swatch${animate && !reduceMotion ? ' swap' : ''}">${fxSwatchSvg(m.id)}</div>
+    <div class="fx-swatch${animate && !reduceMotion ? ' swap' : ''}">${fxPicture(m)}</div>
     <div class="fx-info">
       <h3 dir="auto">${esc(m.name)}</h3>
       <p class="d">${esc(m.desc)}</p>

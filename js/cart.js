@@ -168,6 +168,8 @@ function renderDrawer() {
 function renderCheckout(body, foot) {
   const deposit = needsDeposit(store.cart);
   const prev = checkoutDraft;
+  const account = currentCustomer();
+  if (account && !prev.name) prev.name = account.name;
   body.innerHTML = `
     <button type="button" class="link-btn" id="back-to-cart">→ ارجع للسلة</button>
     <form id="co-form" class="form-grid" novalidate style="margin-top:8px">
@@ -272,7 +274,9 @@ async function sendOrder(draft, sentIds) {
   const lines = receiptLines(draft.items);
   let summary;
   try {
-    summary = await rpc('place_order', { payload: orderPayload(Object.assign({ requestId: requestIdFor(draft) }, draft)) });
+    // a signed-in customer's order is saved to their account; a guest (or a sign-in problem) orders anyway
+    const token = await customerToken().catch(() => null);
+    summary = await rpc('place_order', { payload: orderPayload(Object.assign({ requestId: requestIdFor(draft) }, draft)) }, token ? { token } : {});
   } catch (e) {
     console.warn('order was not accepted', e);
     sendingOrder = false; showSending();
@@ -386,6 +390,7 @@ function refreshStorefront() {
   renderB2B();
   if (currentView === 'design') renderDesign();
   if (currentView === 'info') renderInfo();
+  if (currentView === 'store') withFocusKept(renderStore);
   if (drawerIsOpen() && drawerView === 'cart') withFocusKept(renderDrawer);
   updateBadge(false);
 }
