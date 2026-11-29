@@ -24,8 +24,12 @@ export async function createDb(migrations: string[]): Promise<PGlite> {
     create function auth.jwt() returns jsonb language sql stable as
       $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
     create schema storage;
-    create table storage.objects (bucket_id text, name text);
-    grant usage on schema auth, public to anon, authenticated;
+    create table storage.buckets (id text primary key, name text, public boolean,
+      file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (bucket_id text, name text, created_at timestamptz not null default now());
+    alter table storage.objects enable row level security;
+    grant usage on schema auth, public, storage to anon, authenticated;
+    grant select, insert, update, delete on storage.objects to anon, authenticated;
     alter default privileges in schema public revoke execute on functions from public;
   `)
   for (const file of migrations) await db.exec(read(`../supabase/migrations/${file}`))
