@@ -185,21 +185,39 @@ function normalizeDigits(s) {
 }
 function isEgyptMobile(s) { return /^01[0125]\d{8}$/.test(normalizeDigits(s).replace(/[\s-]/g, '')); }
 
-/* Any custom artwork (upload / AI / typed text) → 50% deposit required, no pure cash on delivery. */
+/* Any custom artwork (upload / AI / typed text / studio) → 50% deposit required, no pure cash on delivery. */
 const CUSTOM_KINDS = ['upload', 'ai', 'text'];
-function needsDeposit(items) { return (items || []).some(i => i.design && CUSTOM_KINDS.indexOf(i.design.kind) !== -1); }
+function needsDeposit(items) {
+  return (items || []).some(i => i.design && (
+    CUSTOM_KINDS.indexOf(i.design.kind) !== -1 ||
+    (i.design.kind === 'studio' && !!i.design.needsDeposit)
+  ));
+}
 
-/* Print-method rules. Returns '' if allowed, else the reason shown to the customer. */
+/* Declarative print-method rules shared with Studio and SQL. Returns '' if allowed, else the reason shown to the customer. */
+const METHOD_RULES = {
+  sub: { polyesterOnly: true, lightColorOnly: true },
+  screen: { minQtyFromCatalog: true },
+  emb: { blockedKinds: ['upload', 'ai'], reason: 'التطريز للّوجو والنص بس.' }
+};
 function methodBlockReason(method, ctx, catalog) {
   if (!method.available) return 'مش متاحة دلوقتي.';
-  if (method.id === 'sub') {
+  const rule = METHOD_RULES[method.id];
+  if (!rule) return '';
+  if (rule.polyesterOnly) {
     const fabric = findById(catalog.fabrics, ctx.fabricId);
-    const color = findById(catalog.colors, ctx.colorId);
     if (!fabric || !fabric.polyester) return 'السبليميشن محتاج خامة بوليستر.';
+  }
+  if (rule.lightColorOnly) {
+    const color = findById(catalog.colors, ctx.colorId);
     if (!color || !color.light) return 'السبليميشن بيطلع على الألوان الفاتحة بس.';
   }
-  if (method.id === 'screen' && ctx.qty < catalog.screenMinQty) return 'السكرين للكميات من ' + catalog.screenMinQty + ' قطعة.';
-  if (method.id === 'emb' && (ctx.designKind === 'upload' || ctx.designKind === 'ai')) return 'التطريز للّوجو والنص بس.';
+  if (rule.minQtyFromCatalog && ctx.qty < catalog.screenMinQty) {
+    return 'السكرين للكميات من ' + catalog.screenMinQty + ' قطعة.';
+  }
+  if (rule.blockedKinds && rule.blockedKinds.indexOf(ctx.designKind) !== -1) {
+    return rule.reason;
+  }
   return '';
 }
 
