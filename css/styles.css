@@ -24,8 +24,8 @@
   /* happy pastel stages for product cards */
   --tint-1: #EAFBB4; --tint-2: #FFE2D2; --tint-3: #E2E6FF; --tint-4: #D6F3E8; --tint-5: #FDE1F0; --tint-6: #FFF1BF;
   /* fonts */
-  --font-display: 'Alexandria', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', Arial, sans-serif;
-  --font-body: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', Arial, sans-serif;
+  --font-display: 'Readex Pro', 'Alexandria', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', Arial, sans-serif;
+  --font-body: 'Readex Pro', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Geeza Pro', Arial, sans-serif;
   /* layout */
   --gutter: 16px;
   --max: 1120px;
@@ -89,7 +89,11 @@ button { cursor: pointer; }
 .topbar .wrap { height: var(--bar-h); display: flex; align-items: center; gap: 12px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fg); min-height: 44px; }
 .brand svg { width: 34px; height: 34px; }
-.brand b { font-family: var(--font-display); font-weight: 900; font-size: 24px; letter-spacing: 0; }
+/* the lockup reads left to right: mark, then ZAYAK over the Arabic name */
+.brand { direction: ltr; justify-self: start; }
+.brand .brand-name svg { display: block; width: 82px; height: 36px; }
+/* the turned quarter is volt only on dark surfaces; volt disappears on the light theme */
+html[data-theme="dark"], .dark { --logo-odd: var(--volt); }
 .nav { display: none; gap: 4px; margin-inline-start: 24px; }
 .nav a { color: var(--muted); text-decoration: none; padding: 0 12px; min-height: 44px; display: inline-flex; align-items: center; border-radius: var(--radius-s); font-weight: 500; transition: color .15s; }
 .nav a:hover, .nav a[aria-current="page"] { color: var(--fg); }
@@ -629,3 +633,37 @@ html[data-theme="dark"] .story-band .story-big .volt { background: none; color: 
   .marquee-track { animation: none !important; flex-wrap: wrap; width: auto; justify-content: center; }
   .marquee-item.dup { display: none; }
 }
+
+/* ---------- English: its own faces; the Latin letters come first, any Arabic left falls back ---------- */
+html[lang="en"] { --font-display: 'Jost', 'Readex Pro', 'Segoe UI', Arial, sans-serif; --font-body: 'Jost', 'Readex Pro', 'Segoe UI', Arial, sans-serif; }
+html[lang="en"] body { font-size: 16.5px; }
+html[lang="en"] .notice::before { content: "Demo"; }
+html[dir="ltr"] .stage-hint { transform: translateX(-50%); }
+/* English headlines are longer: let them wrap, a size down */
+.hero-grid { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); } }
+html[lang="en"] .hero h1 { font-size: clamp(34px, 9.4vw, 62px); }
+html[lang="en"] .hero h1 .line { white-space: normal; text-wrap: balance; }
+html[lang="en"] .coupon-row .input, html[lang="en"] .receipt .oid { text-align: left; }
+/* the admin panel stays Arabic */
+html[lang="en"] #view-admin { direction: rtl; font-family: 'Readex Pro', sans-serif; }
+.lang-btn { font-family: var(--font-display); font-weight: 700; font-size: 13px; }
+.lang-btn .l-en, html[lang="en"] .lang-btn .l-ar { display: none; }
+html[lang="en"] .lang-btn .l-en { display: inline; }
+.snow-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 44px; padding: 0 11px; }
+.snow-btn .snow-txt { display: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.snow-btn .snow-off { display: none; }
+.snow-btn[aria-pressed="true"] .snow-off { display: inline; }
+@media (min-width: 1000px) { .snow-btn .snow-txt { display: inline; } }
+/* phones: the cart is in the bottom bar, so the header can hold the language and snow buttons */
+@media (max-width: 759px) {
+  .topbar .wrap { gap: 6px; }
+  body:not([data-page="design"]):not([data-page="admin"]) #cart-btn { display: none; }
+}
+@media (max-width: 380px) { .topbar .icon-btn { width: 40px; min-width: 40px; padding: 0; } .brand { gap: 8px; } .brand .brand-name svg { width: 72px; height: 32px; } }
+.motto { font-family: 'Jost', sans-serif; font-weight: 500; font-size: 14px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.hero-motto { margin-bottom: 14px; color: var(--fg); }
+html[dir="rtl"] .hero-motto { text-align: right; }
+.thanks { text-align: center; border-block: 1px solid var(--line); padding: 16px 0; margin: 4px 0; display: grid; gap: 4px; }
+.thanks b { font-family: 'Jost', sans-serif; font-size: 22px; font-weight: 600; }
+.checkout-motto { text-align: center; }

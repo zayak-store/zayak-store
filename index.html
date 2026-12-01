@@ -2,6 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- language first, so English pages never flash Arabic -->
+<script src="js/i18n.js?v=10"></script>
+<script src="js/i18n-en.js?v=10"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FAFAF6">
@@ -10,14 +13,21 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="زيّك ستور · ماتلبسش زي حد. البس زيّك.">
 <meta property="og:description" content="صمّم قطعتك وشوف السعر قبل ما تطلب. شحن لكل مصر.">
+<meta property="og:image" content="https://zayak-store.github.io/zayak-store/assets/brand/share-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@700&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=7">
-<link rel="stylesheet" href="css/store.css?v=7">
-<link rel="stylesheet" href="css/rail.css?v=7">
-<link rel="stylesheet" href="css/mobile.css?v=7">
-<link rel="stylesheet" href="css/season-xmas.css?v=7">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@700&family=Readex+Pro:wght@300;400;500;600;700&family=Jost:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/styles.css?v=10">
+<link rel="stylesheet" href="css/store.css?v=10">
+<link rel="stylesheet" href="css/rail.css?v=10">
+<link rel="stylesheet" href="css/mobile.css?v=10">
+<link rel="stylesheet" href="css/season-xmas.css?v=10">
 <script>
 /* Pick the theme before the page paints (no flash). Default is light; the visitor's choice is remembered. */
 (function () { try { if (localStorage.getItem('zayak-theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {} })();
@@ -26,12 +36,19 @@
 <body>
 <a class="skip" href="#home" id="skip-link">اقفز للمحتوى</a>
 
-<!-- Logo mark "يساوي": two bars of an equals sign joined by a diagonal = Z -->
+<!-- Logo: four equal quarters, the last one turned (it takes the accent on dark surfaces), and the drawn name -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="logo-mark" viewBox="0 0 120 120">
-    <rect x="16" y="22" width="88" height="20" fill="currentColor"/>
-    <rect x="16" y="78" width="88" height="20" fill="currentColor"/>
-    <polygon points="76,42 104,42 44,78 16,78" fill="#D6FF38" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+  <symbol id="logo-mark" viewBox="-4 -4 176 176">
+    <path fill="currentColor" d="M78 0A78 78 0 0 0 0 78H78ZM168 0A78 78 0 0 0 90 78H168ZM78 90A78 78 0 0 0 0 168H78Z"/>
+    <path style="fill: var(--logo-odd, currentColor)" d="M90 168A78 78 0 0 0 168 90H90Z"/>
+  </symbol>
+  <symbol id="logo-name" viewBox="0 0 522 230.5">
+    <path fill="currentColor" fill-rule="evenodd" transform="translate(0 0)" d="M0 0H82V16L23 83H82V100H0V84L59 17H0Z"/>
+    <path fill="currentColor" fill-rule="evenodd" transform="translate(112 0)" d="M0 100L36 0H56L92 100H72.5L64.5 76H27.5L19.5 100ZM33 60H59L46 21Z"/>
+    <path fill="currentColor" fill-rule="evenodd" transform="translate(218 0)" d="M0 0H22L44 40L66 0H88L53.5 59V100H34.5V59Z"/>
+    <path fill="currentColor" fill-rule="evenodd" transform="translate(320 0)" d="M0 100L36 0H56L92 100H72.5L64.5 76H27.5L19.5 100ZM33 60H59L46 21Z"/>
+    <path fill="currentColor" fill-rule="evenodd" transform="translate(442 0)" d="M0 0H19V43L54 0H78L40.5 45L80 100H56.5L28 59L19 69V100H0Z"/>
+    <path fill="currentColor" transform="translate(0 122) scale(0.109091) translate(4830.00 -253.00)" d="M-416,1102C-398.7,1102 -384.2,1108 -372.5,1120 -360.8,1132 -355,1146.7 -355,1164 -355,1181.3 -360.8,1196 -372.5,1208 -384.2,1220 -398.7,1226 -416,1226 -432.7,1226 -447.2,1220 -459.5,1208 -471.8,1196 -478,1181.3 -478,1164 -478,1147.3 -471.8,1132.8 -459.5,1120.5 -447.2,1108.2 -432.7,1102 -416,1102z M-572,1102C-554.7,1102 -540,1108 -528,1120 -516,1132 -510,1146.7 -510,1164 -510,1181.3 -516,1196 -528,1208 -540,1220 -554.7,1226 -572,1226 -588.7,1226 -603,1219.8 -615,1207.5 -627,1195.2 -633,1180.7 -633,1164 -633,1147.3 -627,1132.8 -615,1120.5 -603,1108.2 -588.7,1102 -572,1102z M-111,539C-94.3,539 -80.8,543.7 -70.5,553 -60.2,562.3 -55,576 -55,594L-55,1077C-55,1117.7 -67,1156.3 -91,1193 -115,1229.7 -158,1248 -220,1248 -252,1248 -278,1242.5 -298,1231.5 -318,1220.5 -332.2,1207.2 -340.5,1191.5 -348.8,1175.8 -352.3,1161 -351,1147 -339.7,1154.3 -325.7,1160.5 -309,1165.5 -292.3,1170.5 -276.3,1173 -261,1173 -233,1173 -210.5,1165.7 -193.5,1151 -176.5,1136.3 -168,1118 -168,1096L-168,593C-168,575.7 -162.7,562.3 -152,553 -141.3,543.7 -127.7,539 -111,539z M-4463,475C-4440.3,475 -4423.8,479.2 -4413.5,487.5 -4403.2,495.8 -4398,507.3 -4398,522 -4398,533.3 -4400.8,541.7 -4406.5,547 -4412.2,552.3 -4419.3,555 -4428,555 -4435.3,555 -4442.3,553.3 -4449,550 -4448.3,540 -4451,531 -4457,523 -4463,515 -4471,510.7 -4481,510 -4487,513.3 -4492.5,519.8 -4497.5,529.5 -4502.5,539.2 -4505,550 -4505,562 -4505,584 -4497.8,600.8 -4483.5,612.5 -4469.2,624.2 -4452,630 -4432,630 -4424.7,630 -4417.3,629.3 -4410,628 -4402.7,626.7 -4397.7,625.7 -4395,625 -4387.7,625 -4382.2,627.3 -4378.5,632 -4374.8,636.7 -4373,642.3 -4373,649 -4373,655 -4374.3,660.5 -4377,665.5 -4379.7,670.5 -4383.3,673 -4388,673 -4436,677 -4476.7,681.2 -4510,685.5 -4543.3,689.8 -4560.7,696.3 -4562,705 -4573.3,697.7 -4579,688 -4579,676 -4579,666 -4575,658 -4567,652 -4559,646 -4547.3,643.7 -4532,645 -4542,639 -4550.8,629.2 -4558.5,615.5 -4566.2,601.8 -4570,587 -4570,571 -4570,545.7 -4560.7,523.3 -4542,504 -4523.3,484.7 -4497,475 -4463,475z M-4217,359C-4190.3,359 -4168.7,369 -4152,389 -4135.3,409 -4127,437.7 -4127,475L-4127,844C-4127,875.3,-4131.7,903.3,-4141,928L-4021,928 -3868,928 -3715,928 -3562,928 -3409,928 -3256,928 -3103,928 -2950,928 -2797,928 -2644,928 -2491,928 -2338,928 -2185,928 -2032,928 -1879,928 -1726,928 -1573,928 -1420,928 -1267,928 -1114,928 -961,928 -808,928 -655,928 -573,928C-543,928 -521.2,912.3 -507.5,881 -493.8,849.7 -487,812 -487,768 -487,724 -492.7,687.8 -504,659.5 -515.3,631.2 -534.7,605.7 -562,583 -559.3,572.3 -552.2,562.3 -540.5,553 -528.8,543.7 -512.7,539 -492,539 -452,539 -422.3,557.7 -403,595 -383.7,632.3 -374,680.7 -374,740 -374,788 -380.7,833.2 -394,875.5 -407.3,917.8 -429.2,952.3 -459.5,979 -489.8,1005.7 -528.3,1019 -575,1019L-655,1019 -808,1019 -961,1019 -1114,1019 -1267,1019 -1420,1019 -1573,1019 -1726,1019 -1879,1019 -2032,1019 -2185,1019 -2338,1019 -2491,1019 -2644,1019 -2797,1019 -2950,1019 -3103,1019 -3256,1019 -3409,1019 -3562,1019 -3715,1019 -3868,1019 -4021,1019 -4112,1019C-4144,1019 -4172,1012.7 -4196,1000 -4217.3,1012.7 -4240.7,1019 -4266,1019L-4700,1019C-4743.3,1019 -4775.8,1004.7 -4797.5,976 -4819.2,947.3 -4830,911 -4830,867L-4830,759C-4830,742.3 -4825.2,728.7 -4815.5,718 -4805.8,707.3 -4791.7,702 -4773,702 -4754.3,702 -4740.2,707.5 -4730.5,718.5 -4720.8,729.5 -4716,743.7 -4716,761L-4716,849C-4716,877 -4711.5,897.2 -4702.5,909.5 -4693.5,921.8 -4678.3,928 -4657,928L-4303,928C-4283,928 -4267.7,919.8 -4257,903.5 -4246.3,887.2 -4241,866.3 -4241,841L-4241,506C-4241,476.7 -4245.8,455.2 -4255.5,441.5 -4265.2,427.8 -4276.7,416.7 -4290,408 -4288,398 -4280.3,387.3 -4267,376 -4253.7,364.7 -4237,359 -4217,359z M-111,342C-93,342 -77.5,348.3 -64.5,361 -51.5,373.7 -45,389.3 -45,408 -45,426 -51.5,441.5 -64.5,454.5 -77.5,467.5 -93,474 -111,474 -129.7,474 -145.5,467.5 -158.5,454.5 -171.5,441.5 -178,426 -178,408 -178,389.3 -171.5,373.7 -158.5,361 -145.5,348.3 -129.7,342 -111,342z M-418,253C-409.3,253 -402,258.5 -396,269.5 -390,280.5 -387,296.3 -387,317 -387,346.3 -391.7,371 -401,391 -410.3,411 -426,421 -448,421 -461.3,421 -474.3,417 -487,409 -491.7,418.3 -499,426.8 -509,434.5 -519,442.2 -530.7,446 -544,446 -562.7,446 -579.2,438.3 -593.5,423 -607.8,407.7 -618.8,390.5 -626.5,371.5 -634.2,352.5 -638,339 -638,331 -638,323.7 -635.3,317 -630,311 -624.7,305 -618.7,302 -612,302 -600.7,302 -591.7,309.3 -585,324 -583,330 -579.7,339.3 -575,352 -570.3,364.7 -565.7,374.3 -561,381 -556.3,387.7 -550.7,391 -544,391 -535.3,391 -531,384.3 -531,371 -531,364.3 -532,356.2 -534,346.5 -536,336.8 -537,330 -537,326 -537,319.3 -534.3,313 -529,307 -523.7,301 -517,298 -509,298 -499.7,298 -491.7,303.7 -485,315L-476,334C-472,344.7 -468.3,352.7 -465,358 -461.7,363.3 -457,366 -451,366 -441,366 -436,357.7 -436,341 -436,332.3 -437.3,321.5 -440,308.5 -442.7,295.5 -444,286.7 -444,282 -445.3,274.7 -443.3,268 -438,262 -432.7,256 -426,253 -418,253z"/>
   </symbol>
 </svg>
 
@@ -47,7 +64,7 @@
   <div class="wrap">
     <a class="brand" href="#home" aria-label="زيّك — الرئيسية">
       <svg aria-hidden="true"><use href="#logo-mark"/></svg>
-      <b>زيّك</b>
+      <span class="brand-name"><svg aria-hidden="true"><use href="#logo-name"/></svg></span>
     </a>
     <nav class="nav" aria-label="القائمة الرئيسية">
       <a href="#home" data-nav="home">الرئيسية</a>
@@ -56,6 +73,11 @@
       <a href="#home" data-scroll="b2b">للفرق والشركات</a>
     </nav>
     <span class="spacer"></span>
+    <button class="icon-btn snow-btn" type="button" data-snow-btn hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9.5 3.5 12 6l2.5-2.5M9.5 20.500 12 18l2.5 2.500"/><path class="snow-off" d="M3 3l18 18"/></svg>
+      <span class="snow-txt"></span>
+    </button>
+    <button class="icon-btn lang-btn" type="button" data-lang-switch data-no-i18n aria-label="English / عربي"><span class="l-ar" lang="en">EN</span><span class="l-en" lang="ar">عربي</span></button>
     <a class="icon-btn" href="#account" data-account-link data-nav="account" aria-label="حسابي" hidden>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
     </a>
@@ -85,6 +107,7 @@
   <section class="hero wrap" aria-labelledby="hero-title">
     <div class="hero-grid">
       <div>
+        <p class="motto hero-motto" lang="en" dir="ltr" data-no-i18n>Your outfit reflects you.</p>
         <h1 id="hero-title">
           <span class="line"><span class="w">ماتلبسش</span> <span class="w">زي</span> <span class="w">حد.</span></span>
           <span class="line volt"><span class="w">البس</span> <span class="w">زيّك.</span></span>
@@ -396,8 +419,9 @@
 <footer class="footer dark">
   <div class="wrap footer-grid">
     <div class="footer-brand">
-      <a class="brand" href="#home" aria-label="زيّك — الرئيسية"><svg aria-hidden="true"><use href="#logo-mark"/></svg><b>زيّك</b></a>
+      <a class="brand" href="#home" aria-label="زيّك — الرئيسية"><svg aria-hidden="true"><use href="#logo-mark"/></svg><span class="brand-name"><svg aria-hidden="true"><use href="#logo-name"/></svg></span></a>
       <p class="brand-line">ماتلبسش زي حد. <span class="volt">البس زيّك.</span></p>
+      <p class="motto" lang="en" dir="ltr" data-no-i18n>Your outfit reflects you.</p>
       <p class="muted">لبس وطباعة حسب الطلب، من البيت لكل مصر. أونلاين بس.</p>
     </div>
     <div class="footer-cols">
@@ -484,25 +508,25 @@
 <script src="vendor/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous"></script>
 <script src="js/pure.js?v=7"></script>
-<script src="js/order-data.js?v=7"></script>
-<script src="js/designs.js?v=7"></script>
-<script src="js/core.js?v=7"></script>
-<script src="js/garment.js?v=7"></script>
-<script src="js/ui.js?v=7"></script>
-<script src="js/home.js?v=7"></script>
-<script src="js/pages.js?v=7"></script>
-<script src="js/store.js?v=7"></script>
-<script src="js/rail.js?v=7"></script>
-<script src="js/account.js?v=7"></script>
-<script src="js/designer.js?v=7"></script>
-<script src="js/cart.js?v=7"></script>
-<script src="js/admin.js?v=7"></script>
-<script src="js/admin-orders.js?v=7"></script>
-<script src="js/global.js?v=7"></script>
-<script src="js/garment3d.js?v=7"></script>
-<script src="js/api.js?v=7"></script>
-<script src="js/remote.js?v=7"></script>
-<script src="js/season-xmas.js?v=7"></script>
-<script src="js/main.js?v=7"></script>
+<script src="js/order-data.js?v=10"></script>
+<script src="js/designs.js?v=10"></script>
+<script src="js/core.js?v=10"></script>
+<script src="js/garment.js?v=10"></script>
+<script src="js/ui.js?v=10"></script>
+<script src="js/home.js?v=10"></script>
+<script src="js/pages.js?v=10"></script>
+<script src="js/store.js?v=10"></script>
+<script src="js/rail.js?v=10"></script>
+<script src="js/account.js?v=10"></script>
+<script src="js/designer.js?v=10"></script>
+<script src="js/cart.js?v=10"></script>
+<script src="js/admin.js?v=10"></script>
+<script src="js/admin-orders.js?v=10"></script>
+<script src="js/global.js?v=10"></script>
+<script src="js/garment3d.js?v=10"></script>
+<script src="js/api.js?v=10"></script>
+<script src="js/remote.js?v=10"></script>
+<script src="js/season-xmas.js?v=10"></script>
+<script src="js/main.js?v=10"></script>
 </body>
 </html>

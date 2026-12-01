@@ -103,7 +103,7 @@
     let flakes = [], frame = 0, last = 0, w = 0, h = 0;
     let wanted = true;
     try { wanted = localStorage.getItem(SNOW_KEY) !== 'off'; } catch (e) { /* storage blocked: keep default */ }
-    const newFlake = anyY => ({ x: Math.random() * w, y: anyY ? Math.random() * h : -8, r: 1.2 + Math.random() * 2.6, v: 18 + Math.random() * 34, phase: Math.random() * 6.28 });
+    const newFlake = anyY => ({ x: Math.random() * w, y: anyY ? Math.random() * h : -8, r: 1 + Math.random() * 2, v: 18 + Math.random() * 34, phase: Math.random() * 6.28 });
     function size() {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = window.innerWidth; h = window.innerHeight;
@@ -118,7 +118,7 @@
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
       const dark = document.documentElement.getAttribute('data-theme') === 'dark';
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = dark ? 'rgba(255,255,255,.75)' : 'rgba(112,150,190,.55)';
+      ctx.fillStyle = dark ? 'rgba(255,255,255,.34)' : 'rgba(112,150,190,.26)';
       ctx.beginPath();
       flakes = flakes.map(f => {
         const y = f.y + f.v * dt;
@@ -135,16 +135,23 @@
       if (frame) return;
       last = performance.now(); frame = requestAnimationFrame(tick);
     }
-    const button = document.querySelector('.xmas-snow-btn');
-    const label = () => { if (button) button.textContent = wanted ? 'وقّف التلج' : 'رجّع التلج'; };
-    if (button) {
+    // one choice, two buttons: the clear one in the top bar and the link inside the banner
+    const buttons = Array.from(document.querySelectorAll('[data-snow-btn], .xmas-snow-btn'));
+    const label = () => buttons.forEach(button => {
+      const text = wanted ? 'وقّف التلج' : 'رجّع التلج';
+      const holder = button.querySelector('.snow-txt') || button;
+      holder.textContent = text;
+      button.setAttribute('aria-label', text);
+      button.setAttribute('aria-pressed', String(!wanted));
+    });
+    buttons.forEach(button => {
       button.hidden = false;
       button.addEventListener('click', () => {
         wanted = !wanted;
         try { localStorage.setItem(SNOW_KEY, wanted ? 'on' : 'off'); } catch (e) { /* storage blocked: choice lasts this visit */ }
         label(); run();
       });
-    }
+    });
     window.addEventListener('resize', () => { size(); run(); });
     window.addEventListener('hashchange', run);
     document.addEventListener('visibilitychange', run);

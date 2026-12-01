@@ -186,6 +186,7 @@ function renderCheckout(body, foot) {
       <div id="co-totals"></div>
       <p class="notice">${TRIAL_NOTICE}</p>
       <p class="agree">بتأكيد الطلب انت موافق على <a href="#returns" data-close-drawer>الاستبدال والاسترجاع</a> و<a href="#privacy" data-close-drawer>الخصوصية</a>، وإن أي صورة رفعتها ملكك أو معاك حق تطبعها.</p>
+      <p class="motto checkout-motto" lang="en" dir="ltr" data-no-i18n>Your outfit reflects you.</p>
       <p class="err" id="co-form-err" role="alert"></p>
     </form>`;
   foot.innerHTML = `<button class="btn btn-volt btn-block" type="submit" form="co-form" id="co-submit">أكّد الطلب</button>`;
@@ -319,6 +320,7 @@ function renderDone(body, foot) {
     <p class="oid">${esc(orderNumber(s.order_no))}</p>
     <h3 style="margin-top:6px">شكراً يا ${esc(o.customer.name)}، طلبك وصل.</h3>
     <p class="muted-l" style="margin-top:6px">هنكلمك على ${esc(o.customer.phone)} نأكد التفاصيل${s.payment === 'deposit' ? ' ونبعتلك بيانات تحويل العربون' : ''}.</p>
+    <div class="thanks" lang="en" dir="ltr" data-no-i18n><b>Thank you for choosing us</b><span class="motto">Your outfit reflects you.</span></div>
     <div style="margin-top:14px">
       ${o.lines.map(l => `<div class="pl"><span>${esc(l.name)} × ${l.qty}</span><span class="num">${fmt(l.total)}</span></div>`).join('')}
       ${s.discount ? `<div class="pl minus"><span>كوبون ${esc(s.coupon)}</span><span class="num">−${fmt(s.discount)}</span></div>` : ''}

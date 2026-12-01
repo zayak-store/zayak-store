@@ -2,7 +2,7 @@
 
 /* Santa hat on every logo */
 .xmas-logo { position: relative; display: inline-block; width: 34px; height: 34px; }
-.brand .xmas-logo svg.xmas-hat { position: absolute; width: 33px; height: 23px; top: -10px; right: -5px; overflow: visible; transform: rotate(14deg); transform-origin: 30% 90%; animation: xmas-sway 3.2s ease-in-out infinite; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.brand .xmas-logo svg.xmas-hat { position: absolute; width: 22px; height: 15px; top: -10px; right: -1px; overflow: visible; transform: rotate(14deg); transform-origin: 30% 90%; animation: xmas-sway 3.2s ease-in-out infinite; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
 @keyframes xmas-sway { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(23deg); } }
 
 /* String lights under the header */
