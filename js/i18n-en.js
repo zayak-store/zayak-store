@@ -135,7 +135,7 @@ window.ZAYAK_EN = {
     '© زيّك 2026': '© ZAYAK 2026', 'لوحة الأدمن': 'Admin', 'صمّم': 'Design', 'متأكد؟': 'Sure?', 'أيوه': 'Yes', 'لأ، ارجع': 'No, go back',
     // catalog words
     'ج.م': 'EGP', 'مقدرناش نحفظ على الجهاز (المساحة مليانة). التعديلات شغالة لحد ما تقفل الصفحة.': 'We could not save on this device (storage is full). Changes last until you close the page.',
-    'يساوي': 'Equals', 'شمس الضهر': 'Noon Sun', 'مزاج': 'Mood', 'تلاتة': 'Three', 'موجة': 'Wave', 'على راحتي': 'Take It Easy', 'نجمة تمانية': 'Eight Point Star', 'نقط': 'Dots', 'بلدي': 'Local',
+    'المختلف': 'The Odd One', 'شمس الضهر': 'Noon Sun', 'مزاج': 'Mood', 'تلاتة': 'Three', 'موجة': 'Wave', 'على راحتي': 'Take It Easy', 'نجمة تمانية': 'Eight Point Star', 'نقط': 'Dots', 'بلدي': 'Local',
     'ندفة زيّك': 'ZAYAK Flake', 'زيّك بابا نويل': 'ZAYAK Santa', 'شجرة زيّك': 'ZAYAK Tree', 'كل سنة وانت طيب': 'Season’s Greetings', 'كل سنة': 'Season’s', 'وانت طيب': 'Greetings',
     'تقيل': 'Heavy', 'خفيف': 'Light', 'بسيط': 'Simple', 'كوفي': 'Kufic', 'تلقائي': 'Auto',
     'أبيض': 'White', 'أسود': 'Black', 'فسفوري': 'Neon', 'برتقاني': 'Orange', 'أوف وايت': 'Off White', 'رمادي': 'Grey', 'كحلي': 'Navy', 'زيتي': 'Olive', 'بيج': 'Beige', 'نبيتي': 'Maroon', 'أحمر': 'Red',

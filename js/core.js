@@ -68,7 +68,8 @@ const flake = (p, a) => {
   return arms + `<circle cx="200" cy="200" r="52" fill="${a}"/><path d="M176 178h48v12l-30 24h30v14h-48v-12l30-24h-30z" fill="#0B0B0C"/>`;
 };
 const LIB = [
-  { id: 'equal', name: 'يساوي', ready: true, svg: (p, a) => `<rect x="60" y="86" width="280" height="64" fill="${p}"/><rect x="60" y="250" width="280" height="64" fill="${p}"/><polygon points="252,150 340,150 148,250 60,250" fill="${a}"/>` },
+  // the brand mark: three quarters in the print colour, the turned one in the accent
+  { id: 'equal', name: 'المختلف', ready: true, svg: (p, a) => `<g transform="translate(60 60) scale(1.6667)"><path d="M78 0A78 78 0 0 0 0 78H78ZM168 0A78 78 0 0 0 90 78H168ZM78 90A78 78 0 0 0 0 168H78Z" fill="${p}"/><path d="M90 168A78 78 0 0 0 168 90H90Z" fill="${a}"/></g>` },
   { id: 'sun', name: 'شمس الضهر', ready: true, svg: (p, a) => {
       let r = '';
       for (let i = 0; i < 16; i++) r += `<rect x="193" y="28" width="14" height="74" rx="7" fill="${p}" transform="rotate(${i * 22.5} 200 200)"/>`;
