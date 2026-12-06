@@ -93,7 +93,9 @@ button { cursor: pointer; }
 .brand { direction: ltr; justify-self: start; }
 .brand .brand-name svg { display: block; width: 82px; height: 36px; }
 /* the turned quarter is volt only on dark surfaces; volt disappears on the light theme */
-html[data-theme="dark"], .dark { --logo-odd: var(--volt); }
+/* the turned quarter is always the accent green; on light surfaces it gets a thin ink outline so it stays visible */
+:root { --logo-odd-line: currentColor; }
+html[data-theme="dark"], .dark { --logo-odd: var(--volt); --logo-odd-line: none; }
 .nav { display: none; gap: 4px; margin-inline-start: 24px; }
 .nav a { color: var(--muted); text-decoration: none; padding: 0 12px; min-height: 44px; display: inline-flex; align-items: center; border-radius: var(--radius-s); font-weight: 500; transition: color .15s; }
 .nav a:hover, .nav a[aria-current="page"] { color: var(--fg); }

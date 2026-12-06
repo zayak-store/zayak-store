@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@700&family=Readex+Pro:wght@300;400;500;600;700&family=Jost:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/styles.css?v=10">
 <link rel="stylesheet" href="css/store.css?v=10">
-<link rel="stylesheet" href="css/rail.css?v=10">
+<link rel="stylesheet" href="css/rail.css?v=11">
 <link rel="stylesheet" href="css/mobile.css?v=10">
 <link rel="stylesheet" href="css/season-xmas.css?v=10">
 <script>
@@ -40,7 +40,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="logo-mark" viewBox="-4 -4 176 176">
     <path fill="currentColor" d="M78 0A78 78 0 0 0 0 78H78ZM168 0A78 78 0 0 0 90 78H168ZM78 90A78 78 0 0 0 0 168H78Z"/>
-    <path style="fill: var(--logo-odd, currentColor)" d="M90 168A78 78 0 0 0 168 90H90Z"/>
+    <path style="fill: var(--logo-odd, var(--volt)); stroke: var(--logo-odd-line, none); stroke-width: 5; stroke-linejoin: round" d="M90 168A78 78 0 0 0 168 90H90Z"/>
   </symbol>
   <symbol id="logo-name" viewBox="0 0 522 230.5">
     <path fill="currentColor" fill-rule="evenodd" transform="translate(0 0)" d="M0 0H82V16L23 83H82V100H0V84L59 17H0Z"/>
@@ -423,6 +423,7 @@
       <p class="brand-line">ماتلبسش زي حد. <span class="volt">البس زيّك.</span></p>
       <p class="motto" lang="en" dir="ltr" data-no-i18n>Your outfit reflects you.</p>
       <p class="muted">لبس وطباعة حسب الطلب، من البيت لكل مصر. أونلاين بس.</p>
+      <p class="muted" lang="en" dir="ltr" data-no-i18n style="font-size:12px">3D hoodie: &ldquo;HoodieBaseModel&rdquo; by <a href="https://sketchfab.com/3d-models/hoodiebasemodel-340b9e30d622464d8a27bd732ab8b75a" rel="noopener" target="_blank">Marashe</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.</p>
     </div>
     <div class="footer-cols">
       <div>
@@ -506,24 +507,27 @@
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous"></script>
 <script src="js/pure.js?v=8"></script>
 <script src="js/order-data.js?v=10"></script>
 <script src="js/designs.js?v=10"></script>
-<script src="js/core.js?v=11"></script>
+<script src="js/designs-art.js?v=1"></script>
+<script src="js/core.js?v=12"></script>
 <script src="js/garment.js?v=10"></script>
 <script src="js/ui.js?v=10"></script>
-<script src="js/home.js?v=10"></script>
+<script src="js/home.js?v=11"></script>
 <script src="js/pages.js?v=10"></script>
-<script src="js/store.js?v=10"></script>
-<script src="js/rail.js?v=10"></script>
+<script src="js/store.js?v=101"></script>
+<script src="js/rail.js?v=101"></script>
 <script src="js/account.js?v=10"></script>
 <script src="js/designer.js?v=10"></script>
 <script src="js/cart.js?v=10"></script>
 <script src="js/admin.js?v=10"></script>
 <script src="js/admin-orders.js?v=10"></script>
 <script src="js/global.js?v=10"></script>
-<script src="js/garment3d.js?v=10"></script>
+<script src="js/garment3d.js?v=11"></script>
+<script src="js/garment-glb.js?v=4"></script>
 <script src="js/api.js?v=10"></script>
 <script src="js/remote.js?v=10"></script>
 <script src="js/season-xmas.js?v=10"></script>

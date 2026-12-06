@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { createDb, loadScripts, plain, roles } from './helpers'
 
 const site = loadScripts(['pure.js', 'order-data.js'], ['seedStore', 'computePrice', 'computeCartTotals',
-  'validateCoupon', 'shippingFor', 'methodBlockReason', 'needsDeposit', 'findById', 'GOVERNORATES',
+  'validateCoupon', 'shippingFor', 'methodBlockReason', 'needsDeposit', 'depositFor', 'findById', 'GOVERNORATES',
   'orderPayload', 'readOrderRow', 'orderErrorText', 'whatsappOrderText', 'newId'])
 const shop = site.seedStore()
 
@@ -15,7 +15,7 @@ let phoneCount = 0
 const nextPhone = () => `010${String(10000000 + ++phoneCount)}`
 
 const line = (config: object = {}, design: any = { kind: 'library', id: 'equal' }) => ({
-  config: { productId: 'tee', fabricId: 'light', colorId: 'black', size: 'L', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1, ...config },
+  config: { productId: 'hoodie', fabricId: 'sponge', colorId: 'black', size: 'L', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1, ...config },
   design,
   layout: { scale: 0.8, rot: 10, pos: { front: { x: 200, y: 180 }, back: null } },
 })
@@ -40,7 +40,7 @@ const hoodie50 = { code: 'HOODIE50', type: 'fixed', value: 50, start: '2026-01-0
 
 beforeAll(async () => {
   db = await createDb(['0001_init.sql', '0003_seed.sql', '0004_grants.sql',
-    '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql'])
+    '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0011_real_catalog.sql'])
   await db.query(`insert into storage.objects (bucket_id, name) values ('designs', $1)`, [FILE])
 }, 60_000)
 
@@ -48,7 +48,7 @@ describe('prices match the storefront', () => {
   const compareAll = async (offers: any) => {
     const wrong: string[] = []
     let compared = 0
-    for (const p of shop.catalog.products) {
+    for (const p of shop.catalog.products.filter((x: any) => x.available)) {
       for (const f of p.fabrics) {
         for (const m of shop.catalog.methods) {
           for (const s of shop.catalog.printSizes) {
@@ -67,7 +67,7 @@ describe('prices match the storefront', () => {
       }
     }
     expect(wrong.slice(0, 5)).toEqual([])
-    expect(compared).toBeGreaterThan(2000)
+    expect(compared).toBeGreaterThan(400)
   }
 
   test('every combination with the current offer', () => compareAll(shop.offers), 120_000)
@@ -90,21 +90,53 @@ describe('placing an order', () => {
   test('a ready design is accepted, numbered and stored', async () => {
     const r = await order(payload([line({ qty: 2 })]))
     expect(r.order_no).toBeGreaterThan(1000)
-    expect(r).toMatchObject({ payment: 'cod', deposit_due: 0, shipping: 50, discount: 0 })
+    expect(r).toMatchObject({ payment: 'cod', deposit_due: 0, shipping: 80, discount: 0 })
     const item = (await db.query<any>('select * from order_items order by order_id desc limit 100')).rows
       .find(i => i.line_total === r.subtotal)
-    expect(item.config).toMatchObject({ productId: 'tee', fabricId: 'light', colorId: 'black', methodId: 'dtf', qty: 2 })
+    expect(item.config).toMatchObject({ productId: 'hoodie', fabricId: 'sponge', colorId: 'black', methodId: 'dtf', qty: 2 })
     expect(item.design).toEqual({ kind: 'library', id: 'equal' })
   })
 
-  test('custom artwork needs a 50% deposit even when cash is requested', async () => {
+  test('custom artwork needs a deposit of the shipping fee there and back, even when cash is requested', async () => {
     const r = await order(payload([line({}, { kind: 'upload', url: 'data:image/png;base64,xx', file: FILE })], { payment: 'cod' }))
     expect(r.payment).toBe('deposit')
-    expect(r.deposit_due).toBe(Math.ceil(r.total / 2))
+    expect(r.deposit_due).toBe(2 * r.shipping)
+    expect(r.deposit_due).toBe(site.depositFor(r.shipping, shop.catalog))
+  })
+
+  test('a ready design needs no deposit', async () => {
+    const r = await order(payload([line()], { customer: { gov: 'أسوان' } }))
+    expect(r).toMatchObject({ payment: 'cod', deposit_due: 0, shipping: 100 })
+  })
+
+  test.each([
+    ['the regular fit in every colour and size it has', 'hoodie', ['olive', 'burgundy', 'black', 'offwhite'], ['M', 'L', 'XL', '2XL']],
+    ['the slim fit in every colour and size it has', 'slim', ['petrol', 'black', 'beige', 'brown'], ['L', 'XL', '2XL']],
+  ])('accepts %s', async (_name, productId, colors, sizes) => {
+    for (const colorId of colors) for (const size of sizes) {
+      expect((await order(payload([line({ productId, colorId, size })]))).order_no, `${productId} ${colorId} ${size}`).toBeGreaterThan(1000)
+    }
+  }, 60_000)
+
+  test.each([
+    ['the slim fit in M', { productId: 'slim', colorId: 'black', size: 'M' }],
+    ['petrol on the regular fit', { productId: 'hoodie', colorId: 'petrol', size: 'L' }],
+    ['olive on the slim fit', { productId: 'slim', colorId: 'olive', size: 'L' }],
+    ['a colour that is no longer sold', { productId: 'hoodie', colorId: 'navy', size: 'L' }],
+    ['the old size name XXL', { productId: 'hoodie', colorId: 'black', size: 'XXL' }],
+    ['the round neck, still coming', { productId: 'round', colorId: 'olive', size: 'L' }],
+    ['the zip hoodie, still coming', { productId: 'zip', colorId: 'black', size: 'L' }],
+    ['the retired T-shirt', { productId: 'tee', colorId: 'black', size: 'L' }],
+  ])('refuses %s', async (_name, config) => {
+    const body = payload()
+    Object.assign(body.items[0], { product: config.productId, color: config.colorId, size: config.size })
+    const before = await count()
+    await expect(order(body)).rejects.toThrow('unavailable')
+    expect(await count()).toBe(before)
   })
 
   test('a coupon is applied to its product only and counted once', async () => {
-    const r = await order(payload([line({ productId: 'hoodie', fabricId: 'melton' }), line()], { coupon: hoodie50 }))
+    const r = await order(payload([line({ productId: 'hoodie' }), line({ productId: 'slim', colorId: 'black' })], { coupon: hoodie50 }))
     expect(r).toMatchObject({ discount: 50, coupon: 'HOODIE50' })
     expect((await db.query<any>(`select used from coupons where code = 'HOODIE50'`)).rows[0].used).toBe(1)
   })
@@ -151,7 +183,7 @@ describe('placing an order', () => {
     ['a file outside the uploads folder', 'bad_design', p => { p.items[0].design = { kind: 'upload', file: 'https://evil.test/x.png' } }],
     ['a file that was never uploaded', 'missing_file', p => { p.items[0].design = { kind: 'upload', file: FILE.replace('1111', '9999') } }],
     ['a coupon that does not exist', 'bad_coupon', p => { p.coupon = 'NOPE' }],
-    ['a coupon for a product not ordered', 'bad_coupon', p => { p.coupon = 'HOODIE50' }],
+    ['a coupon for a product not ordered', 'bad_coupon', p => { p.coupon = 'HOODIE50'; Object.assign(p.items[0], { product: 'slim', color: 'black' }) }],
     ['no request id', 'bad_request', p => { delete p.request_id }],
   ]
   test.each(refused)('refuses %s', async (_name, code, breakIt) => {
@@ -174,8 +206,8 @@ describe('placing an order', () => {
   })
 
   test('hidden or unavailable items cannot be ordered', async () => {
-    for (const change of [`update products set available = false where slug = 'tee'`,
-      `update fabrics set available = false where id = 'light'`, `update print_methods set available = false where id = 'dtf'`]) {
+    for (const change of [`update products set available = false where slug = 'hoodie'`,
+      `update fabrics set available = false where id = 'sponge'`, `update print_methods set available = false where id = 'dtf'`]) {
       await db.exec(`begin; ${change}`)
       try { await expect(send(payload())).rejects.toThrow(/unavailable|method_rule/) } finally { await db.exec('rollback') }
     }
@@ -230,7 +262,7 @@ describe('the admin side', () => {
   })
 
   test('the pricing helpers are not callable from outside', async () => {
-    await expect(anon(() => db.query(`select * from line_price('tee','light','dtf','{chest}','A4',1)`))).rejects.toThrow('permission denied')
+    await expect(anon(() => db.query(`select * from line_price('hoodie','sponge','dtf','{chest}','A4',1)`))).rejects.toThrow('permission denied')
   })
 })
 

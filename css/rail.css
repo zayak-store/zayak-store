@@ -2,30 +2,72 @@
 .rail-host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .rail-tools { display: flex; justify-content: flex-end; gap: 8px; direction: ltr; }
 .rail-tools .icon-btn { font-size: 22px; line-height: 1; }
-.rail { display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x proximity; padding: 0 12px 18px; scrollbar-width: thin; }
-.hanger { position: relative; flex: 0 0 96px; height: 372px; padding: 0; background: none; border: 0; color: var(--fg); scroll-snap-align: center; transition: flex-basis .45s var(--ease); }
+/* The rail is a small room: a lit wall behind, a floor below, and one shared
+   point of view (perspective on the rail itself), so pieces near the edges
+   are seen from a different angle than those in the middle. */
+.rail {
+  --tilt: 62deg;
+  display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity;
+  padding: 26px 28px 0; scrollbar-width: thin; border-radius: var(--radius-m);
+  perspective: 1600px; perspective-origin: 50% 30%;
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, #fff 55%, transparent), transparent 70%),
+    linear-gradient(to bottom, transparent 0 82%, color-mix(in srgb, var(--fg) 7%, var(--stage)) 82% 82.6%, color-mix(in srgb, var(--fg) 4%, var(--stage)) 82.6%, var(--stage) 100%),
+    var(--stage);
+  box-shadow: inset 0 18px 30px -24px rgba(11,11,12,.35), inset 0 -1px 0 var(--line);
+}
+.hanger { position: relative; flex: 0 0 78px; height: 392px; padding: 0; background: none; border: 0; color: var(--fg); scroll-snap-align: center; transform-style: preserve-3d; transition: flex-basis .45s var(--ease); }
 /* centred while everything fits; auto margins collapse once the rail overflows */
 .hanger:first-child { margin-left: auto; }
 .hanger:last-child { margin-right: auto; }
-/* the bar of the rail: each hanger carries its own length of it */
-.hanger::before { content: ""; position: absolute; top: 9px; left: 0; right: 0; height: 4px; background: var(--muted); }
-.swing { position: absolute; inset: 0; display: block; transform-origin: 50% 8px; animation: rail-swing 5s ease-in-out calc(var(--n) * -1s) infinite; }
+/* the bar of the rail, a round chrome tube with its shadow on the wall:
+   each hanger carries its own length of it */
+.hanger::before {
+  content: ""; position: absolute; top: 9px; left: -1px; right: -1px; height: 9px; z-index: 3;
+  background: linear-gradient(to bottom, #6b6e74 0%, #e9ebee 28%, #b9bcc2 52%, #7c7f86 78%, #4a4c51 100%);
+  box-shadow: 0 9px 7px -3px rgba(11,11,12,.22);
+  pointer-events: none;
+}
+/* the end brackets that fix the tube to the wall */
+.hanger:first-child::after, .hanger:last-child::after {
+  content: ""; position: absolute; top: 3px; width: 12px; height: 22px; z-index: 4; border-radius: 3px;
+  background: linear-gradient(to right, #55585e, #d9dbdf 45%, #6b6e74);
+  box-shadow: 2px 4px 6px rgba(11,11,12,.25);
+}
+.hanger:first-child::after { left: -12px; }
+.hanger:last-child::after { right: -12px; }
+.swing { position: absolute; inset: 0; display: block; transform-origin: 50% 12px; transform-style: preserve-3d; animation: rail-swing 5s ease-in-out calc(var(--n) * -1s) infinite; }
 @keyframes rail-swing { 0%, 100% { transform: rotate(1.1deg); } 50% { transform: rotate(-1.1deg); } }
 .still .swing { animation-play-state: paused; }
-.hook { position: absolute; top: 0; left: 50%; width: 80px; height: 44px; transform: translateX(-50%) scaleX(.45); transition: transform .45s var(--ease); }
-.turn { position: absolute; top: 34px; left: 50%; width: 230px; height: 290px; display: flex; align-items: flex-start; justify-content: center; transform: translateX(-50%) perspective(900px) rotateY(66deg); transform-origin: 50% 0; transition: transform .45s var(--ease), filter .45s; filter: brightness(.86) drop-shadow(6px 10px 8px rgba(11,11,12,.22)); pointer-events: none; }
+/* a wire hanger in brushed metal, the hook over the tube */
+.hook { position: absolute; top: 2px; left: 50%; width: 80px; height: 44px; z-index: 4; color: #3c3e43; transform: translateX(-50%) scaleX(.42); transition: transform .45s var(--ease); filter: drop-shadow(0 1px 0 rgba(255,255,255,.5)) drop-shadow(1px 3px 2px rgba(11,11,12,.3)); }
+/* each piece turned a little differently, as on a real rail */
+.turn {
+  position: absolute; top: 36px; left: 50%; width: 230px; height: 290px; display: flex; align-items: flex-start; justify-content: center;
+  transform: translateX(-50%) rotateY(calc(var(--tilt) + (var(--n) - 2) * 3deg)); transform-origin: 50% 0;
+  transition: transform .5s var(--ease), filter .5s;
+  filter: brightness(.82) contrast(1.05) drop-shadow(14px 16px 12px rgba(11,11,12,.28)) drop-shadow(2px 2px 2px rgba(11,11,12,.25));
+  pointer-events: none;
+}
 .turn > img { max-width: 100%; width: auto; height: 100%; object-fit: contain; object-position: top; }
 .turn .ph { margin: 6px auto 0; }
-.rail-tag { position: absolute; top: 300px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; background: var(--pill); border: 1px solid var(--line); border-radius: 20px; padding: 2px 10px; opacity: 0; transition: opacity .3s; }
-.hanger:hover, .hanger:focus-visible { flex-basis: 250px; z-index: 2; }
-.hanger:hover .turn, .hanger:focus-visible .turn { transform: translateX(-50%) perspective(900px) rotateY(0deg) scale(1.04); filter: drop-shadow(0 16px 14px rgba(11,11,12,.26)); }
+/* a soft shadow on the floor under each piece */
+.swing::after {
+  content: ""; position: absolute; left: 50%; top: 352px; width: 120px; height: 18px; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(11,11,12,.22), transparent); filter: blur(2px); transition: width .45s var(--ease), opacity .45s;
+}
+.rail-tag { position: absolute; top: 334px; left: 50%; z-index: 5; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 700; background: var(--pill); border: 1px solid var(--line); border-radius: 20px; padding: 2px 10px; opacity: 0; transition: opacity .3s; }
+/* pointed at: the piece is pulled forward off the rail and turns to face you */
+.hanger:hover, .hanger:focus-visible { flex-basis: 250px; z-index: 6; }
+.hanger:hover .turn, .hanger:focus-visible .turn { transform: translateX(-50%) translateZ(60px) rotateY(0deg); filter: drop-shadow(0 22px 18px rgba(11,11,12,.3)); }
 .hanger:hover .hook, .hanger:focus-visible .hook { transform: translateX(-50%) scaleX(1); }
+.hanger:hover .swing::after, .hanger:focus-visible .swing::after { width: 210px; opacity: .8; }
 .hanger:hover .rail-tag, .hanger:focus-visible .rail-tag { opacity: 1; }
 .hanger:hover .swing, .hanger:focus-visible .swing { animation-play-state: paused; }
 /* no pointer to hover with: the pieces face the visitor a little more */
 @media (hover: none) {
-  .hanger { flex-basis: 132px; }
-  .turn { transform: translateX(-50%) perspective(900px) rotateY(50deg); }
+  .rail { --tilt: 48deg; }
+  .hanger { flex-basis: 120px; }
 }
 .rail-section { padding-block: 40px 24px; }
 

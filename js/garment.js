@@ -75,6 +75,9 @@ const SHAPES = {
   }
 };
 
+/* The drawn fallback of each piece: both fits and the zip share the hoodie, the round neck the sweatshirt. */
+SHAPES.slim = SHAPES.hoodie; SHAPES.zip = SHAPES.hoodie; SHAPES.round = SHAPES.sweat;
+
 /* Where the design sits inside a print area: size from print size × user scale, position from fx/fy (0..1). */
 function designBox(area, printSizeId, scale, fx, fy) {
   const ps = findById(cat().printSizes, printSizeId) || { box: 0.82 };

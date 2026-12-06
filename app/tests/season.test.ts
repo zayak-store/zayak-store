@@ -11,7 +11,8 @@ const XMAS = ['xmasflake', 'xmashat', 'xmastree', 'xmasgreet'] // library order
 /** core.js reads `window` while loading, so it gets an empty one. */
 function loadCore(): any {
   const sandbox = createContext({ window: {} })
-  runInContext(`${read('pure.js')}\n${read('designs.js')}\n${read('core.js')}
+  runInContext(`${read('pure.js')}\n${read('designs.js')}
+${read('designs-art.js')}\n${read('core.js')}
     globalThis.api = { LIB, libById, libShown, activeSeasons }`, sandbox)
   return (sandbox as any).api
 }
@@ -61,17 +62,17 @@ describe('ordering a seasonal design', () => {
 
   beforeAll(async () => {
     db = await createDb(['0001_init.sql', '0003_seed.sql', '0004_grants.sql',
-      '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql'])
+      '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0011_real_catalog.sql'])
   }, 60_000)
 
   test.each(XMAS)('the database accepts and stores %s', async id => {
     const item = {
-      config: { productId: 'tee', fabricId: 'light', colorId: 'black', size: 'L', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1 },
+      config: { productId: 'hoodie', fabricId: 'sponge', colorId: 'black', size: 'L', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1 },
       design: { kind: 'library', id },
       layout: { scale: 1, rot: 0, pos: { front: null, back: null } },
     }
     const customer = { name: 'عميل تجربة', phone: `0101234567${XMAS.indexOf(id)}`, gov: 'القاهرة', address: 'عنوان تجربة طويل', notes: '' }
-    const lines = [{ productId: 'tee', total: site.computePrice(item.config, shop.catalog, shop.offers).total }]
+    const lines = [{ productId: 'hoodie', total: site.computePrice(item.config, shop.catalog, shop.offers).total }]
     const expectedTotal = site.computeCartTotals(lines, null, site.shippingFor(customer.gov, shop.catalog)).total
     const body = plain(site.orderPayload({ requestId: site.newId(), items: [item], customer, coupon: '', payment: 'cod', expectedTotal }))
     await anon(() => db.query('select place_order($1::jsonb)', [JSON.stringify(body)]))

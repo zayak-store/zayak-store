@@ -4,7 +4,7 @@
    plus the live catalog/stock, so admin edits show up immediately.
    ===================================================================== */
 const dz = {
-  productId: 'tee', fabricId: 'light', colorId: 'black', size: 'L',
+  productId: 'hoodie', fabricId: 'sponge', colorId: 'black', size: 'L',
   methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1,
   design: { kind: 'library', id: 'equal' },
   scale: 1, fx: 0.5, fy: 0.2, side: 'front', tab: 'library',
@@ -32,11 +32,12 @@ function normalizeDz() {
     if (f) dz.fabricId = f;
   }
   if (!colorInStock(dz.productId, dz.fabricId, dz.colorId)) {
-    const col = c.colors.find(x => colorInStock(dz.productId, dz.fabricId, x.id));
+    const col = colorsOfProduct(dz.productId).find(x => colorInStock(dz.productId, dz.fabricId, x.id));
     if (col) dz.colorId = col.id;
   }
-  if (stockOf(dz.productId, dz.fabricId, dz.colorId, dz.size) <= 0) {
-    const s = c.sizes.find(x => stockOf(dz.productId, dz.fabricId, dz.colorId, x) > 0);
+  if (prod.sizes.indexOf(dz.size) === -1 || stockOf(dz.productId, dz.fabricId, dz.colorId, dz.size) <= 0) {
+    const s = prod.sizes.find(x => x === 'L' && stockOf(dz.productId, dz.fabricId, dz.colorId, x) > 0) ||
+      prod.sizes.find(x => stockOf(dz.productId, dz.fabricId, dz.colorId, x) > 0);
     if (s) dz.size = s;
   }
   if (!dz.placements.length) dz.placements = ['chest'];
@@ -78,9 +79,10 @@ function renderProductStep() {
   const html = c.products.map(p => {
     const ok = productOk(p.id);
     const pr = computePrice({ productId: p.id, fabricId: p.fabrics[0], methodId: 'dtf', placements: [], printSize: 'A4', qty: 1 }, c, store.offers);
-    const mini = renderGarment({ productId: p.id, colorId: dz.colorId, side: 'front', cls: 'mini' });
+    const own = p.colors.indexOf(dz.colorId) !== -1 ? dz.colorId : p.colors[0];
+    const mini = renderGarment({ productId: p.id, colorId: own, side: 'front', cls: 'mini' });
     return `<div class="prod"><input type="radio" name="dz-product" id="dzp-${p.id}" value="${p.id}"${p.id === dz.productId ? ' checked' : ''}${ok ? '' : ' disabled'}>
-      <label for="dzp-${p.id}">${mini}<b>${esc(p.name)}</b><span class="price num" style="font-size:14px">${ok ? 'من ' + priceHtml(pr) : 'غير متاح'}</span></label></div>`;
+      <label for="dzp-${p.id}">${mini}<b>${esc(p.name)}</b><span class="price num" style="font-size:14px">${ok ? 'من ' + priceHtml(pr) : (p.soon ? 'قريبًا' : 'غير متاح')}</span></label></div>`;
   }).join('');
   $('#opt-product').innerHTML = `<fieldset class="prod-grid"><legend class="visually-hidden">نوع القطعة</legend>${html}</fieldset>`;
 }
@@ -93,19 +95,21 @@ function renderVariantStep() {
     return `<div class="chip"><input type="radio" name="dz-fabric" id="dzf-${id}" value="${id}"${id === dz.fabricId ? ' checked' : ''}${ok ? '' : ' disabled'}>
       <label for="dzf-${id}">${esc(f.name)} <span class="num" dir="ltr">${f.add ? '+' + f.add : ''}</span>${ok ? '' : ' <span class="tagx">غير متاح</span>'}</label></div>`;
   }).join('');
-  const colors = c.colors.map(col => {
+  const colors = colorsOfProduct(prod.id).map(col => {
     const ok = colorInStock(prod.id, dz.fabricId, col.id);
     return `<div class="sw"><input type="radio" name="dz-color" id="dzc-${col.id}" value="${col.id}"${col.id === dz.colorId ? ' checked' : ''}${ok ? '' : ' disabled'}>
       <label for="dzc-${col.id}"><span class="dot" style="background:${col.hex}"></span>${esc(col.name)}${ok ? '' : '<br>خلص'}</label></div>`;
   }).join('');
-  const sizes = c.sizes.map(s => {
+  const sizes = prod.sizes.map(s => {
     const n = stockOf(prod.id, dz.fabricId, dz.colorId, s);
     return `<div class="chip"><input type="radio" name="dz-size" id="dzs-${s}" value="${s}"${s === dz.size ? ' checked' : ''}${n > 0 ? '' : ' disabled'}>
       <label for="dzs-${s}" dir="ltr">${s}${n > 0 ? '' : ' <span class="tagx" dir="rtl">خلص</span>'}</label></div>`;
   }).join('');
   const left = stockOf(prod.id, dz.fabricId, dz.colorId, dz.size);
   $('#opt-variant').innerHTML = `
-    <div class="sub-h" id="lbl-fabric">الخامة</div><fieldset class="chips" aria-labelledby="lbl-fabric">${fabrics}</fieldset>
+    ${prod.fabrics.length > 1
+      ? `<div class="sub-h" id="lbl-fabric">الخامة</div><fieldset class="chips" aria-labelledby="lbl-fabric">${fabrics}</fieldset>`
+      : `<p class="inline-note">الخامة: ${esc(F(dz.fabricId).name)}</p>`}
     <div class="sub-h" id="lbl-color">اللون <span>${esc(C(dz.colorId).name)}</span></div><fieldset class="swatches" aria-labelledby="lbl-color">${colors}</fieldset>
     <div class="sub-h"><span id="lbl-size" style="color:inherit;font-weight:600">المقاس</span><button type="button" class="link-btn" data-size-guide>دليل المقاسات</button></div><fieldset class="chips" aria-labelledby="lbl-size">${sizes}</fieldset>
     ${left > 0 && left <= 3 ? `<p class="inline-note">فاضل ${left} بس من المقاس ده.</p>` : ''}`;
@@ -116,7 +120,7 @@ function renderPrintStep() {
   const methods = c.methods.map(m => {
     const why = methodBlockReason(m, ctx, c);
     return `<div class="method"><input type="radio" name="dz-method" id="dzm-${m.id}" value="${m.id}"${m.id === dz.methodId ? ' checked' : ''}${why ? ' disabled' : ''}>
-      <label for="dzm-${m.id}"><b dir="auto">${esc(m.name)}</b><span class="num">${fmt(m.price)} <small class="muted">A4</small></span>
+      <label for="dzm-${m.id}"><b dir="auto">${esc(m.name)}</b>${m.available ? `<span class="num">${fmt(m.price)} <small class="muted">A4</small></span>` : '<span></span>'}
       <span class="d">${esc(m.desc)}</span>${why ? `<span class="why">${esc(why)}</span>` : ''}</label></div>`;
   }).join('');
   const pls = c.placements.map(p => `<div class="chip"><input type="checkbox" name="dz-place" id="dzpl-${p.id}" value="${p.id}"${dz.placements.indexOf(p.id) !== -1 ? ' checked' : ''}>

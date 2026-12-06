@@ -21,36 +21,35 @@ const GOVERNORATES = [
 function seedCatalog() {
   return {
     products: [
-      { id: 'tee', name: 'تيشرت عادي', base: 250, available: true, fabrics: ['light', 'heavy', 'poly'] },
-      { id: 'oversize', name: 'تيشرت أوفرسايز', base: 320, available: true, fabrics: ['light', 'heavy', 'poly'] },
-      { id: 'hoodie', name: 'هودي', base: 650, available: true, fabrics: ['melton', 'fur'] },
-      { id: 'sweat', name: 'سويت شيرت', base: 520, available: true, fabrics: ['melton', 'fur'] }
+      { id: 'hoodie', name: 'هودي ريجولار', base: 650, available: true, soon: false, fabrics: ['sponge'], colors: ['olive', 'burgundy', 'black', 'offwhite'], sizes: ['M', 'L', 'XL', '2XL'] },
+      { id: 'slim', name: 'هودي سليم فيت', base: 650, available: true, soon: false, fabrics: ['sponge'], colors: ['petrol', 'black', 'beige', 'brown'], sizes: ['L', 'XL', '2XL'] },
+      { id: 'round', name: 'راوند', base: 0, available: false, soon: true, fabrics: ['sponge'], colors: ['olive', 'burgundy', 'black', 'babyblue', 'champagne'], sizes: ['M', 'L', 'XL', '2XL'] },
+      { id: 'zip', name: 'هودي سوستة', base: 0, available: false, soon: true, fabrics: ['sponge'], colors: ['olive', 'burgundy', 'black', 'champagne'], sizes: ['M', 'L', 'XL', '2XL'] }
     ],
     fabrics: [
-      { id: 'light', name: 'قطن 100% خفيف', add: 0, available: true, polyester: false },
-      { id: 'heavy', name: 'قطن تقيل', add: 60, available: true, polyester: false },
-      { id: 'poly', name: 'بوليستر رياضي', add: 20, available: true, polyester: true },
-      { id: 'melton', name: 'ميلتون', add: 0, available: true, polyester: false },
-      { id: 'fur', name: 'ميلتون مبطن فرو', add: 120, available: true, polyester: false }
+      { id: 'sponge', name: 'قطن إسفنجي', add: 0, available: true, polyester: false }
     ],
     colors: [
-      { id: 'black', name: 'أسود', hex: '#17171A', light: false },
-      { id: 'white', name: 'أبيض', hex: '#F6F6F3', light: true },
-      { id: 'offwhite', name: 'أوف وايت', hex: '#ECE6D6', light: true },
-      { id: 'grey', name: 'رمادي', hex: '#A3A3A8', light: true },
-      { id: 'navy', name: 'كحلي', hex: '#1E2B47', light: false },
       { id: 'olive', name: 'زيتي', hex: '#4C5231', light: false },
-      { id: 'beige', name: 'بيج', hex: '#D9C8A7', light: true }
+      { id: 'burgundy', name: 'برجندي', hex: '#4B061B', light: false },
+      { id: 'black', name: 'أسود', hex: '#17171A', light: false },
+      { id: 'offwhite', name: 'أوف وايت', hex: '#ECE6D6', light: true },
+      { id: 'petrol', name: 'بترولي', hex: '#256265', light: false },
+      { id: 'beige', name: 'بيج', hex: '#D9C8A7', light: true },
+      { id: 'brown', name: 'بني', hex: '#221A16', light: false },
+      { id: 'babyblue', name: 'بيبي بلو', hex: '#A1C5ED', light: true },
+      { id: 'champagne', name: 'شانيه', hex: '#E3D3B3', light: true }
     ],
-    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    sizes: ['M', 'L', 'XL', '2XL'],
+    // available: false + ask: true = priced per design, asked on WhatsApp; available: false alone = not offered now
     methods: [
-      { id: 'dtf', name: 'DTF', price: 90, available: true, desc: 'طبعة ملونة بالتفاصيل، تنفع لأي صورة وأي لون قماش.' },
-      { id: 'rubber', name: 'رابر', price: 70, available: true, desc: 'طبعة مطاطية ناعمة، حلوة للوجوهات والكلام.' },
-      { id: 'vinyl', name: 'فينيل', price: 80, available: true, desc: 'ألوان سادة مقصوصة، حادة ولامعة. للنص والأشكال البسيطة.' },
-      { id: 'foam', name: 'فوم', price: 120, available: true, desc: 'طبعة بارزة بتحسها بإيدك، شكلها ثلاثي الأبعاد.' },
-      { id: 'sub', name: 'سبليميشن', price: 60, available: true, desc: 'الحبر بيدخل جوه القماش فمش بيتقشر. للبوليستر الفاتح بس.' },
-      { id: 'screen', name: 'سكرين', price: 45, available: true, desc: 'أرخص طريقة للكميات الكبيرة، ألوان قوية وتعيش.' },
-      { id: 'emb', name: 'تطريز', price: 150, available: true, desc: 'خيط متطرز على القماش، شكل فخم للّوجو والنص.' }
+      { id: 'dtf', name: 'DTF', price: 90, available: true, ask: false, desc: 'طبعة ملونة بالتفاصيل، تنفع لأي صورة وأي لون قماش.' },
+      { id: 'rubber', name: 'رابر', price: 70, available: false, ask: true, desc: 'طبعة مطاطية ناعمة، حلوة للوجوهات والكلام.' },
+      { id: 'vinyl', name: 'فينيل', price: 80, available: false, ask: false, desc: 'ألوان سادة مقصوصة، حادة ولامعة. للنص والأشكال البسيطة.' },
+      { id: 'foam', name: 'فوم', price: 120, available: false, ask: true, desc: 'طبعة بارزة بتحسها بإيدك، شكلها ثلاثي الأبعاد.' },
+      { id: 'sub', name: 'سبليميشن', price: 60, available: false, ask: false, desc: 'الحبر بيدخل جوه القماش فمش بيتقشر. للبوليستر الفاتح بس.' },
+      { id: 'screen', name: 'سكرين', price: 45, available: false, ask: false, desc: 'أرخص طريقة للكميات الكبيرة، ألوان قوية وتعيش.' },
+      { id: 'emb', name: 'تطريز', price: 150, available: false, ask: true, desc: 'خيط متطرز على القماش، شكل فخم للّوجو والنص.' }
     ],
     printSizes: [
       { id: 'A6', mult: 0.5, box: 0.45 },
@@ -69,16 +68,17 @@ function seedCatalog() {
       { min: 20, pct: 15, label: '20–49' },
       { min: 50, pct: 22, label: '+50' }
     ],
-    zones: { metro: 50, delta: 65, upper: 85, frontier: 110 },
+    zones: { metro: 80, delta: 90, upper: 100, frontier: 100 },
     zoneNames: { metro: 'القاهرة الكبرى', delta: 'الدلتا والقناة', upper: 'الصعيد', frontier: 'المحافظات الحدودية' },
     screenMinQty: 20,
-    bulkQty: 20
+    bulkQty: 20,
+    depositTrips: 2   // the deposit of a custom order is the shipping fee there and back
   };
 }
 
 function seedOffers() {
   // one global offer slot: percent off everything or off one product
-  return { active: true, pct: 10, scope: 'hoodie' };
+  return { active: true, pct: 10, scope: 'all' };
 }
 
 const findById = (list, id) => (list || []).find(x => x.id === id) || null;
@@ -185,7 +185,10 @@ function normalizeDigits(s) {
 }
 function isEgyptMobile(s) { return /^01[0125]\d{8}$/.test(normalizeDigits(s).replace(/[\s-]/g, '')); }
 
-/* Any custom artwork (upload / AI / typed text / studio) → 50% deposit required, no pure cash on delivery. */
+/* The deposit of a custom order: the shipping fee there and back (the database does the same sum). */
+function depositFor(shipping, catalog) { return (shipping || 0) * (catalog && catalog.depositTrips != null ? catalog.depositTrips : 2); }
+
+/* Any custom artwork (upload / AI / typed text / studio) → deposit required, no pure cash on delivery. */
 const CUSTOM_KINDS = ['upload', 'ai', 'text'];
 function needsDeposit(items) {
   return (items || []).some(i => i.design && (
@@ -201,7 +204,7 @@ const METHOD_RULES = {
   emb: { blockedKinds: ['upload', 'ai'], reason: 'التطريز للّوجو والنص بس.' }
 };
 function methodBlockReason(method, ctx, catalog) {
-  if (!method.available) return 'مش متاحة دلوقتي.';
+  if (!method.available) return method.ask ? 'السعر حسب التصميم، اسأل على واتساب.' : 'مش متاحة حاليًا.';
   const rule = METHOD_RULES[method.id];
   if (!rule) return '';
   if (rule.polyesterOnly) {

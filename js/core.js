@@ -51,8 +51,10 @@ const C = id => findById(cat().colors, id);
 const M = id => findById(cat().methods, id);
 // Real counts arrive with the stock ledger (phase 4); until then nothing runs out.
 const stockOf = (productId, fabricId, colorId, size) => Infinity;
-const colorInStock = (p, f, c) => cat().sizes.some(s => stockOf(p, f, c, s) > 0);
-const fabricOk = (p, f) => { const fb = F(f); return !!fb && fb.available && cat().colors.some(c => colorInStock(p, f, c.id)); };
+const colorsOfProduct = p => ((P(p) || { colors: [] }).colors).map(C).filter(Boolean);   // only the colours this piece comes in
+const sizesOfProduct = p => (P(p) || { sizes: [] }).sizes;                               // only the sizes this piece comes in
+const colorInStock = (p, f, c) => { const pr = P(p); return !!pr && pr.colors.indexOf(c) !== -1 && pr.sizes.some(s => stockOf(p, f, c, s) > 0); };
+const fabricOk = (p, f) => { const fb = F(f), pr = P(p); return !!fb && fb.available && !!pr && pr.colors.some(c => colorInStock(p, f, c)); };
 const productOk = p => { const pr = P(p); return !!pr && pr.available && pr.fabrics.some(f => fabricOk(p, f)); };
 
 /* =====================================================================
@@ -95,7 +97,8 @@ const LIB = [
   { id: 'xmashat', name: 'زيّك بابا نويل', ready: true, season: 'xmas', svg: (p, a) => `${hatShape(132, 20, 1.35)}<rect x="96" y="150" width="208" height="46" fill="${p}"/><rect x="96" y="270" width="208" height="46" fill="${p}"/><polygon points="238,196 304,196 162,270 96,270" fill="${a}"/>` },
   { id: 'xmastree', name: 'شجرة زيّك', ready: true, season: 'xmas', svg: p => `<path d="M200 66 L262 150 H232 L292 232 H252 L318 322 H82 L148 232 H108 L168 150 H138 Z" fill="${XMAS.pine}" stroke="${p}" stroke-width="8" stroke-linejoin="round"/><rect x="178" y="322" width="44" height="44" fill="${p}"/><path d="M200 22l12 24 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4z" fill="${XMAS.gold}"/><g fill="${XMAS.red}"><circle cx="176" cy="188" r="12"/><circle cx="232" cy="262" r="12"/><circle cx="150" cy="288" r="12"/></g><g fill="${XMAS.gold}"><circle cx="222" cy="140" r="9"/><circle cx="172" cy="252" r="9"/><circle cx="262" cy="298" r="9"/></g>` },
   { id: 'xmasgreet', name: 'كل سنة وانت طيب', ready: true, season: 'xmas', svg: (p, a) => `${hatShape(150, 14, 0.95)}<text x="200" y="196" text-anchor="middle" direction="rtl" font-family="Alexandria, Tahoma, sans-serif" font-weight="900" font-size="66" fill="${p}">كل سنة</text><text x="200" y="278" text-anchor="middle" direction="rtl" font-family="Alexandria, Tahoma, sans-serif" font-weight="900" font-size="66" fill="${a}">وانت طيب</text><rect x="110" y="316" width="180" height="12" rx="6" fill="${XMAS.red}"/>` },
-  ...YOUTH_DESIGNS // designs.js
+  ...YOUTH_DESIGNS, // designs.js
+  ...ART_DESIGNS // designs-art.js (generated)
 ];
 const libById = id => LIB.find(d => d.id === id) || null;
 const activeSeasons = new Set(); // filled by the season module before the first render

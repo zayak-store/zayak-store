@@ -34,8 +34,8 @@
   if (typeof HERO_FRAMES !== 'undefined') {
     HERO_FRAMES.unshift(
       { p: 'hoodie', c: 'black', d: 'xmashat', m: 'DTF' },
-      { p: 'sweat', c: 'navy', d: 'xmasflake', m: 'DTF' },
-      { p: 'tee', c: 'offwhite', d: 'xmastree', m: 'DTF' }
+      { p: 'hoodie', c: 'burgundy', d: 'xmasflake', m: 'DTF' },
+      { p: 'slim', c: 'beige', d: 'xmastree', m: 'DTF' }
     );
   }
 

@@ -4,7 +4,7 @@
    orders for customers who called or wrote on WhatsApp. Everything on an
    order was typed by a stranger: escape it before it reaches the page.
    ===================================================================== */
-const emptyManual = () => ({ productId: 'tee', fabricId: 'light', colorId: 'black', size: 'M', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1, name: '', phone: '', gov: 'القاهرة' });
+const emptyManual = () => ({ productId: 'hoodie', fabricId: 'sponge', colorId: 'black', size: 'M', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1, name: '', phone: '', gov: 'القاهرة' });
 let mo = emptyManual();
 let manualAttempt = null;     // reused if the same manual order is sent again
 let sendingManual = false;

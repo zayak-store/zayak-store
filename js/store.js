@@ -5,7 +5,7 @@
    ===================================================================== */
 const IMAGE_VERSION = 7;
 /* Colours that have a hoodie photo (app/scripts/site-images.mjs); others are drawn. */
-const PHOTO_COLORS = ['black', 'white', 'offwhite', 'grey', 'navy', 'olive', 'beige'];
+const PHOTO_COLORS = ['black', 'offwhite', 'olive', 'beige'];
 const hoodiePhoto = colorId => `assets/hoodie/${colorId}.webp?v=${IMAGE_VERSION}`;
 
 /* A photographed hoodie with a library design on the chest. */
@@ -22,10 +22,11 @@ function photoHoodie(colorId, designId) {
 
 /* ---------- ready designs: one card, used on the home page and in the store ---------- */
 const READY_ON_HOME = 6;
-const READY_PIECES = ['hoodie', 'tee'];
-const CARD_COLORS = ['black', 'offwhite', 'olive', 'navy', 'white', 'beige', 'grey'];
+const READY_PIECES = ['hoodie', 'slim'];
+const CARD_COLORS = ['black', 'offwhite', 'olive', 'burgundy', 'beige', 'petrol'];
 const DESIGN_SETS = [
-  { id: 'all', name: 'الكل' }, { id: 'xmas', name: 'كريسماس' }, { id: 'youth', name: 'شبابي' }, { id: 'classic', name: 'أساسي' }
+  { id: 'all', name: 'الكل' }, { id: 'xmas', name: 'كريسماس' }, { id: 'youth', name: 'شبابي' },
+  { id: 'ar', name: 'عربي' }, { id: 'en', name: 'English' }, { id: 'art', name: 'رسومات' }, { id: 'girls', name: 'بنات' }, { id: 'classic', name: 'أساسي' }
 ];
 let readyPiece = 'hoodie';
 let storeSet = 'all';

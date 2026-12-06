@@ -36,7 +36,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public revoke execute on functions from public;
   `)
-  for (const file of ['0001_init.sql', '0003_seed.sql', '0004_grants.sql', '0005_storefront_catalog.sql']) {
+  for (const file of ['0001_init.sql', '0003_seed.sql', '0004_grants.sql', '0005_storefront_catalog.sql', '0011_real_catalog.sql']) {
     await db.exec(sql(file))
   }
 }, 60_000)
@@ -48,7 +48,7 @@ describe('public_catalog()', () => {
 
     expect(plain(remote.catalog)).toEqual(plain(seed.catalog))
     expect(plain(remote.offers)).toEqual(plain(seed.offers))
-    expect(remote.whatsapp).toBe('201017897896')
+    expect(remote.whatsapp).toBe('201040698906')
   })
 
   test('every combination costs the same from the database as from the site', async () => {
@@ -69,16 +69,17 @@ describe('public_catalog()', () => {
         }
       }
     }
-    expect(compared).toBeGreaterThan(1000)
+    expect(compared).toBeGreaterThan(400)
   })
 
   test('a price changed in the database reaches the price the customer sees', async () => {
-    await db.exec(`begin; update products set price = 300 where slug = 'tee'`)
+    await db.exec(`begin; update products set price = 300 where slug = 'hoodie'`)
     try {
       const seed = seedStore()
       const remote = readRemoteData(await queryCatalog(), seed.catalog)
-      const config = { productId: 'tee', fabricId: 'light', methodId: 'dtf', placements: [], printSize: 'A4', qty: 1 }
-      expect(computePrice(config, remote.catalog, remote.offers).total).toBe(300)
+      const config = { productId: 'hoodie', fabricId: 'sponge', methodId: 'dtf', placements: [], printSize: 'A4', qty: 1 }
+      // the seed's 10% offer is on everything, so the page shows 270
+      expect(computePrice(config, remote.catalog, { active: false, pct: 0, scope: 'all' }).total).toBe(300)
     } finally {
       await db.exec('rollback')
     }
@@ -86,15 +87,15 @@ describe('public_catalog()', () => {
 
   test('hiding items in the database marks them unavailable and keeps other changes', async () => {
     await db.exec(`begin;
-      update products set active = false where slug = 'tee';
-      update products set price = null where slug = 'sweat';
+      update products set active = false where slug = 'slim';
+      update products set price = null where slug = 'zip';
       update print_methods set price = null where id = 'dtf';
       update products set price = 700 where slug = 'hoodie'`)
     try {
       const remote = readRemoteData(await queryCatalog(), seedStore().catalog)
       const product = (id: string) => remote.catalog.products.find((p: any) => p.id === id)
-      expect(product('tee').available).toBe(false)
-      expect(product('sweat').available).toBe(false)
+      expect(product('slim').available).toBe(false)
+      expect(product('zip').available).toBe(false)
       expect(remote.catalog.methods.find((m: any) => m.id === 'dtf').available).toBe(false)
       expect(product('hoodie')).toMatchObject({ base: 700, available: true })
     } finally {
@@ -125,6 +126,11 @@ describe('readRemoteData() refuses data the site cannot draw', () => {
     ['a missing shipping region', d => { delete d.catalog.zones.metro }],
     ['tiers that do not start at one piece', d => { d.catalog.tiers[0].min = 2 }],
     ['an impossible offer', d => { d.offers.pct = 250 }],
+    ['a product with an unknown colour', d => { d.catalog.products[0].colors = ['gold'] }],
+    ['a product with no sizes', d => { d.catalog.products[0].sizes = [] }],
+    ['a size that could break the page', d => { d.catalog.products[0].sizes = ['"><x>'] }],
+    ['no deposit rule', d => { delete d.catalog.depositTrips }],
+    ['a print method without its ask flag', d => { delete d.catalog.methods[0].ask }],
   ]
 
   test('accepts a good document', () => expect(readRemoteData(good(), seed)).not.toBeNull())
@@ -138,7 +144,7 @@ describe('readRemoteData() refuses data the site cannot draw', () => {
   })
   test('drops a product the site has no drawing for', () => {
     const data = good()
-    data.catalog.products.push({ id: 'cape', name: 'x', base: 1, available: true, fabrics: ['light'] })
+    data.catalog.products.push({ id: 'cape', name: 'x', base: 1, available: true, soon: false, fabrics: ['sponge'], colors: ['black'], sizes: ['L'] })
     expect(readRemoteData(data, seed).catalog.products.map((p: any) => p.id)).not.toContain('cape')
   })
 })

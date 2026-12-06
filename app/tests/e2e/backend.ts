@@ -14,7 +14,7 @@ const ADMIN_TOKEN = 'test-admin-token'
 const CUSTOMER_TOKEN = 'test-customer-token'
 export const CUSTOMER = { id: '00000000-0000-4000-8000-00000000000a', email: 'sara@zayak.test', name: 'سارة تجربة' }
 const MIGRATIONS = ['0001_init.sql', '0002_storage.sql', '0003_seed.sql', '0004_grants.sql',
-  '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0008_upload_limit.sql', '0009_customer_orders.sql']
+  '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0008_upload_limit.sql', '0009_customer_orders.sql', '0011_real_catalog.sql']
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp',
 }

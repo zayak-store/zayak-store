@@ -7,10 +7,10 @@ const HERO_FRAMES = [
   { c: 'black', d: 'rayek' },
   { c: 'offwhite', d: 'coffee' },
   { c: 'olive', d: 'cairo' },
-  { c: 'navy', d: 'sahran' },
+  { c: 'burgundy', d: 'sahran' },
   { c: 'beige', d: 'mazagy' },
-  { c: 'grey', d: 'cat' },
-  { c: 'white', d: 'level' }
+  { c: 'petrol', d: 'cat' },
+  { c: 'black', d: 'art01' }
 ];
 let heroIdx = 0, heroTimer = null, heroOnScreen = true, heroInView = true;
 let heroPaused = false, heroColor = null, heroResumeT = null; // set when the visitor picks a colour
@@ -105,7 +105,7 @@ function priceHtml(pr) {
   return pr.offerPct ? `${fmt(pr.unit)}<s>${fmt(pr.unitBeforeOffer)}</s>` : fmt(pr.unit);
 }
 /* ---------- categories ("اختار قطعتك") ---------- */
-const CAT_LOOK = { tee: ['black', 'equal'], oversize: ['offwhite', 'waves'], hoodie: ['olive', 'sun'], sweat: ['navy', 'mood'] };
+const CAT_LOOK = { hoodie: ['olive', 'sun'], slim: ['petrol', 'mood'] };
 function renderCats() {
   const c = cat();
   $('#cat-grid').innerHTML = c.products.map(p => {
@@ -246,7 +246,7 @@ function closeSheet() {
   if (sheetBackdrop) sheetBackdrop.hidden = true;
   if (sheetPrevFocus && sheetPrevFocus.focus) sheetPrevFocus.focus({ preventScroll: true });
 }
-function openSizeGuide(pid) { openSheet('دليل المقاسات', sizeGuideHtml(pid || (currentView === 'design' ? dz.productId : 'tee'))); }
+function openSizeGuide(pid) { openSheet('دليل المقاسات', sizeGuideHtml(pid || (currentView === 'design' ? dz.productId : 'hoodie'))); }
 
 /* ---------- scroll effects: reading progress + journey line (one rAF per frame at most) ---------- */
 let scrollRaf = 0;
@@ -264,7 +264,7 @@ function updateScrollFx() {
 }
 
 /* ---------- contact (fill in before launch; the WhatsApp button stays hidden while empty) ---------- */
-let CONTACT = { whatsapp: '201017897896' }; // temporary business number; the database value replaces it (remote.js)
+let CONTACT = { whatsapp: '201040698906' }; // the business number; the database value replaces it (remote.js)
 function initContact() {
   const n = String(CONTACT.whatsapp || '').replace(/\D/g, '');
   const a = $('#wa-float');
@@ -277,7 +277,7 @@ function initContact() {
 function b2bConfig(qty) {
   const screen = M('screen');
   const useScreen = qty >= cat().screenMinQty && screen && screen.available;
-  return { productId: 'tee', fabricId: 'light', methodId: useScreen ? 'screen' : 'dtf', placements: ['chest'], printSize: 'A4', qty };
+  return { productId: 'hoodie', fabricId: 'sponge', methodId: useScreen ? 'screen' : 'dtf', placements: ['chest'], printSize: 'A4', qty };
 }
 function renderB2B() {
   const qty = Number($('#b2b-range').value) || 1;
@@ -287,6 +287,6 @@ function renderB2B() {
   $('#b2b-tiers').innerHTML = cat().tiers.map(t => `<div class="tier${t.pct === pr.tierPct ? ' on' : ''}"><b class="num">${t.pct}%</b>${esc(t.label)}</div>`).join('');
   countTo($('#b2b-unit'), pr.perPiece);
   countTo($('#b2b-total'), pr.total);
-  $('#b2b-hint').textContent = 'مثال: تيشرت عادي قطن خفيف، طبعة ' + M(cfg.methodId).name + ' على الصدر A4' + (cfg.methodId === 'screen' ? ' (السكرين بيبدأ من 20 قطعة).' : '.');
+  $('#b2b-hint').textContent = 'مثال: هودي ريجولار إسفنج، طبعة ' + M(cfg.methodId).name + ' على الصدر A4' + (cfg.methodId === 'screen' ? ' (السكرين بيبدأ من 20 قطعة).' : '.');
 }
 

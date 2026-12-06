@@ -4,10 +4,12 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { createScene } from '../../js/studio/doc.js'
 import { computeStudioPrice } from '../../js/studio/pricing.js'
 import { spotColorCount, studioMethodBlockReason, studioMethodWarnings, studioNeedsDeposit } from '../../js/studio/rules.js'
+import { LEGACY_CATALOG, LEGACY_OFFERS } from './fixtures/legacy-catalog'
 import { createDb, loadScripts } from './helpers'
 
-const { seedStore, needsDeposit } = loadScripts(['pure.js'], ['seedStore', 'needsDeposit'])
-const shop = seedStore()
+const { needsDeposit } = loadScripts(['pure.js'], ['needsDeposit'])
+// the database here is the one before 0011, so the site's catalog of that time is the reference
+const shop = { catalog: LEGACY_CATALOG as any, offers: LEGACY_OFFERS }
 
 let db: PGlite
 

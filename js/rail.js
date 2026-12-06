@@ -10,7 +10,7 @@ const HUNG_CLOTHES = [
   { image: 'light-blue', name: 'هودي لبني' }, { image: 'brown', name: 'هودي بني' },
   { image: 'charcoal', name: 'هودي رمادي غامق' }
 ];
-const RAIL_DESIGNS = 12;
+const RAIL_DESIGNS = 18;
 const railPhoto = name => `assets/rail/${name}.webp?v=${IMAGE_VERSION}`;
 const HANGER_SVG = '<svg class="hook" viewBox="0 0 80 44" aria-hidden="true"><path d="M40 20c0-5 7-5 7-11a7 7 0 0 0-14 0M40 20L6 38q-3 4 2 4h64q5 0 2-4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let railPick = null;   // the piece open in the sheet: { kind, designId, colorId, index, size }

@@ -66,7 +66,7 @@ function bindGlobal() {
   $('#b2b-range').addEventListener('input', renderB2B);
   $('#b2b-cta').addEventListener('click', () => {
     const qty = Number($('#b2b-range').value) || 1, cfg = b2bConfig(qty);
-    Object.assign(dz, { productId: 'tee', fabricId: 'light', methodId: cfg.methodId, placements: ['chest'], printSize: 'A4', qty, side: 'front' });
+    Object.assign(dz, { productId: 'hoodie', fabricId: 'sponge', methodId: cfg.methodId, placements: ['chest'], printSize: 'A4', qty, side: 'front' });
     const q = $('#dz-qty'); if (q) q.value = qty;
     goDesign();
     toast('الكمية ' + qty + ' قطعة جاهزة. اختار اللون والتصميم.');

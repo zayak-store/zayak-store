@@ -35,6 +35,14 @@ function keepBuiltIns(rows, builtIn) {
   return list.concat(missing.map(b => Object.assign({}, b, { available: false })));
 }
 
+/** Every size some product comes in, smallest first. */
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+function sizesOf(products) {
+  const all = Array.from(new Set(products.flatMap(p => p.sizes)));
+  const rank = s => SIZE_ORDER.indexOf(s) === -1 ? 99 : SIZE_ORDER.indexOf(s);
+  return all.sort((a, b) => rank(a) - rank(b));
+}
+
 /** Returns { catalog, offers, whatsapp } or null if the document cannot be trusted. */
 function readRemoteData(data, builtIn) {
   const c = data && data.catalog, o = data && data.offers;
@@ -47,23 +55,27 @@ function readRemoteData(data, builtIn) {
   const fabrics = readList(fabricRows, { id: isKey, name: isText, add: isAmount, available: isFlag, polyester: isFlag }, builtIn.fabrics);
   if (!fabrics) return null;
   const knownFabrics = list => Array.isArray(list) && list.length > 0 && list.every(id => fabrics.some(f => f.id === id));
-  const products = readList(drawable, { id: isKey, name: isText, base: isAmount, available: isFlag, fabrics: knownFabrics }, builtIn.products);
   const colors = readList(c.colors, { id: isKey, name: isText, hex: isHex, light: isFlag }, builtIn.colors);
-  const methods = readList(keepBuiltIns(c.methods, builtIn.methods), { id: isKey, name: isText, price: isAmount, available: isFlag, desc: isText }, builtIn.methods);
+  if (!colors) return null;
+  const knownColors = list => Array.isArray(list) && list.length > 0 && list.every(id => colors.some(x => x.id === id));
+  const knownSizes = list => Array.isArray(list) && list.length > 0 && list.every(isSizeKey);
+  const products = readList(drawable, { id: isKey, name: isText, base: isAmount, available: isFlag, soon: isFlag, fabrics: knownFabrics, colors: knownColors, sizes: knownSizes }, builtIn.products);
+  const methods = readList(keepBuiltIns(c.methods, builtIn.methods), { id: isKey, name: isText, price: isAmount, available: isFlag, ask: isFlag, desc: isText }, builtIn.methods);
   const printSizes = readList(c.printSizes, { id: isSizeKey, mult: isAmount, box: isAmount }, builtIn.printSizes);
   const tiers = readList(c.tiers, { min: isCount, pct: isPercent, label: isText });
   if (!products || !colors || !methods || !printSizes || !tiers || tiers[0].min !== 1) return null;
 
   const regions = Object.keys(builtIn.zones);
   if (!c.zones || !c.zoneNames || !regions.every(z => isAmount(c.zones[z]) && isText(c.zoneNames[z]))) return null;
-  if (!isCount(c.screenMinQty) || !isCount(c.bulkQty)) return null;
+  if (!isCount(c.screenMinQty) || !isCount(c.bulkQty) || !(Number.isInteger(c.depositTrips) && c.depositTrips >= 0 && c.depositTrips <= 4)) return null;
   if (!isFlag(o.active) || !isPercent(o.pct) || !isText(o.scope)) return null;
 
   return {
     catalog: Object.assign({}, builtIn, {
       products, fabrics, colors, methods, printSizes, tiers,
       zones: Object.assign({}, c.zones), zoneNames: Object.assign({}, c.zoneNames),
-      screenMinQty: c.screenMinQty, bulkQty: c.bulkQty
+      sizes: sizesOf(products),
+      screenMinQty: c.screenMinQty, bulkQty: c.bulkQty, depositTrips: c.depositTrips
     }),
     offers: { active: o.active, pct: o.pct, scope: o.scope },
     whatsapp: /^\d{8,15}$/.test(data.whatsapp) ? data.whatsapp : ''

@@ -24,6 +24,15 @@ function svgImage(svg, w, h, key) {
   pr.catch(() => imgCache.delete(k));
   return pr;
 }
+/* An SVG drawn through a Blob cannot load outside files, so artwork images are inlined as data URIs first. */
+const assetData = new Map();
+function inlineAssets(markup) {
+  const urls = [...new Set(markup.match(/assets\/designs\/[\w-]+\.webp/g) || [])];
+  return Promise.all(urls.map(u => {
+    if (!assetData.has(u)) assetData.set(u, fetch(u).then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })));
+    return assetData.get(u).then(d => [u, d]);
+  })).then(pairs => pairs.reduce((m, [u, d]) => m.split(u).join(d), markup));
+}
 /* The design as a drawable image (text is drawn straight onto the canvas so it keeps the web font). */
 function designImage(design, light) {
   if (!design) return Promise.resolve(null);
@@ -36,6 +45,7 @@ function designImage(design, light) {
   }
   const inner = designMarkup(design, { x: 0, y: 0, size: 400 }, light);
   if (!inner) return Promise.resolve(null);
+  if (inner.indexOf('assets/designs/') !== -1) return inlineAssets(inner).then(i => svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">${i}</svg>`, 512, 512)).catch(() => null);
   return svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">${inner}</svg>`, 512, 512).catch(() => null);
 }
 /* Paint one print: method look (foam raised, embroidery stitched...) via canvas shadows + a stitch pattern. */
@@ -367,7 +377,7 @@ function init3dDesigner() {
   const stage = $('#dz-stage');
   const host = document.createElement('div'); host.className = 'g3d-host'; stage.insertBefore(host, stage.firstChild);
   try {
-    garment3d = new Garment3D(host, {
+    garment3d = new (typeof GarmentGLB !== "undefined" && THREE.GLTFLoader ? GarmentGLB : Garment3D)(host, {
       interactive: true,
       // grabbing the print? returns the offset from its centre, else null (then the drag spins the garment)
       onGrab(hit, probe) {

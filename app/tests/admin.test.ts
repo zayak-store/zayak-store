@@ -13,13 +13,13 @@ const info = async (code: string) =>
 
 beforeAll(async () => {
   db = await createDb(['0001_init.sql', '0003_seed.sql', '0004_grants.sql',
-    '0005_storefront_catalog.sql', '0006_admin_coupons.sql'])
+    '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0011_real_catalog.sql'])
 }, 60_000)
 
 describe('coupons', () => {
   test('the code advertised on the site exists and the site accepts it', async () => {
     const coupon = readCoupon(await info(' zayak10 '))
-    const result = validateCoupon('ZAYAK10', [coupon], [{ productId: 'tee', total: 300 }], '2026-12-01', seedStore().catalog)
+    const result = validateCoupon('ZAYAK10', [coupon], [{ productId: 'hoodie', total: 300 }], '2026-12-01', seedStore().catalog)
     expect(plain(result)).toMatchObject({ ok: true, discount: 30 })
   })
 
@@ -69,15 +69,15 @@ describe('catalog edits', () => {
   const visitorSees = async () =>
     readRemoteData((await anon(() => db.query<{ r: any }>('select public_catalog() r'))).rows[0].r, seedStore().catalog)
   const edits = [
-    `update products set price = 275, available = true where slug = 'tee' returning 1`,
-    `update fabrics set add_price = 75, available = false where id = 'heavy' returning 1`,
+    `update products set price = 275, available = true where slug = 'hoodie' returning 1`,
+    `update fabrics set add_price = 75, available = false where id = 'sponge' returning 1`,
     `update print_methods set price = 99 where id = 'dtf' returning 1`,
     `update offers set active = true, pct = 25, scope = 'all' where id returning 1`,
   ]
 
   test('a signed-in customer changes nothing', async () => {
     for (const edit of edits) expect((await user(() => db.query(edit))).rows).toHaveLength(0)
-    expect((await visitorSees()).catalog.products.find((p: any) => p.id === 'tee').base).toBe(250)
+    expect((await visitorSees()).catalog.products.find((p: any) => p.id === 'hoodie').base).toBe(650)
   })
 
   // orders are handed off to this number, so it matters as much as the prices
@@ -85,14 +85,14 @@ describe('catalog edits', () => {
     const change = `update settings set whatsapp = '200000000000' where id returning 1`
     await expect(anon(() => db.query(change))).rejects.toThrow('permission denied')
     expect((await user(() => db.query(change))).rows).toHaveLength(0)
-    expect((await db.query<any>('select whatsapp from settings')).rows[0].whatsapp).toBe('201017897896')
+    expect((await db.query<any>('select whatsapp from settings')).rows[0].whatsapp).toBe('201040698906')
   })
 
   test('the admin changes reach visitors', async () => {
     for (const edit of edits) expect((await admin(() => db.query(edit))).rows).toHaveLength(1)
     const { catalog, offers } = plain(await visitorSees()) as any
-    expect(catalog.products.find((p: any) => p.id === 'tee').base).toBe(275)
-    expect(catalog.fabrics.find((f: any) => f.id === 'heavy')).toMatchObject({ add: 75, available: false })
+    expect(catalog.products.find((p: any) => p.id === 'hoodie').base).toBe(275)
+    expect(catalog.fabrics.find((f: any) => f.id === 'sponge')).toMatchObject({ add: 75, available: false })
     expect(catalog.methods.find((m: any) => m.id === 'dtf').price).toBe(99)
     expect(offers).toEqual({ active: true, pct: 25, scope: 'all' })
   })

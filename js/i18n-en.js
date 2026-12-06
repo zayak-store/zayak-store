@@ -5,11 +5,21 @@
    "{}" in a pattern is any text, "{=}" is text a person typed.
    ===================================================================== */
 window.ZAYAK_EN = {
-  colors: ['أبيض', 'أسود', 'فسفوري', 'برتقاني', 'أوف وايت', 'رمادي', 'كحلي', 'زيتي', 'بيج', 'نبيتي', 'أحمر'],
+  colors: ['أبيض', 'أسود', 'فسفوري', 'برتقاني', 'أوف وايت', 'رمادي', 'كحلي', 'زيتي', 'بيج', 'نبيتي', 'أحمر', 'بترولي', 'برجندي', 'بني', 'بيبي بلو', 'شانيه'],
   patterns: [
     ['+{} ج.م للطبعة A4', '+EGP {} per A4 print'],
     ['{}، صمّمه دلوقتي', '{}, design it now'],
+    ['{}، غير متاح', '{}, not available'],
+    ['شيل {} من السلة', 'Remove {} from the cart'],
+    ['الخامة ({})', 'Fabric ({})'],
+    ['القطعة ({})', 'Piece ({})'],
+    ['مقاسات {} بالسنتيمتر', '{} sizes in centimetres'],
+    ['اتضافت للسلة: {}', 'Added to the cart: {}'],
+    ['مثال: {}، طبعة {} على الصدر A4.', 'Example: {}, {} print on the chest, A4.'],
+
     ['مثال: تيشرت عادي قطن خفيف، طبعة {} على الصدر A4 (السكرين بيبدأ من {} قطعة).', 'Example: classic light cotton tee, {} print on the chest, A4 (screen printing starts at {} pieces).'],
+    ['مثال: هودي ريجولار إسفنج، طبعة {} على الصدر A4 (السكرين بيبدأ من {} قطعة).', 'Example: regular sponge hoodie, {} print on the chest, A4 (screen printing starts at {} pieces).'],
+    ['مثال: هودي ريجولار إسفنج، طبعة {} على الصدر A4.', 'Example: regular sponge hoodie, {} print on the chest, A4.'],
     ['فاضل {} على الكريسماس', '{} to Christmas'],
     ['فاضل {} على 2027', '{} to 2027'],
     ['فاضل {} على عيد الميلاد المجيد', '{} to Orthodox Christmas'],
@@ -171,8 +181,13 @@ window.ZAYAK_EN = {
     'لو فيه عيب أو غلط من عندنا': 'If something is faulty or our mistake', 'عيب في الطباعة أو القماش، أو مقاس ولون غير اللي طلبته: كلّمنا خلال 30 يوم من الاستلام بصورة للقطعة، ونبدّلها أو نرجّع فلوسك.': 'A print or fabric fault, or the wrong size or colour: contact us within 30 days with a photo and we replace it or refund you.',
     'بلّغ عن مشكلة في طلب': 'Report an order problem',
     'زيّك متجر أونلاين بس. أسرع طريقة توصلنا بيها هي واتساب.': 'ZAYAK is online only. WhatsApp is the fastest way to reach us.', 'رقم الواتساب:': 'WhatsApp number:', 'علشان نرد عليك أسرع': 'For a faster reply', 'لو بتسأل عن طلب، ابعت رقم الطلب (بيبدأ بـ ZK).': 'Asking about an order? Send the order number (it starts with ZK).', 'صفحات المساعدة': 'Help pages',
+    // real catalogue
+    'هودي ريجولار': 'Regular Hoodie', 'هودي سليم فيت': 'Slim Fit Hoodie', 'هودي سوستة': 'Zip Hoodie', 'راوند': 'Round Neck',
+    'بترولي': 'Petrol', 'برجندي': 'Burgundy', 'بني': 'Brown', 'بيبي بلو': 'Baby Blue', 'شانيه': 'Champagne',
+    'قطن إسفنجي': 'Sponge cotton', 'الخامة: قطن إسفنجي': 'Fabric: sponge cotton', 'قريبًا': 'Soon', 'غير متاح دلوقتي': 'Not available now',
+    'مش متاحة دلوقتي': 'Not available now', 'مش متاحة حاليًا.': 'Not available at the moment.', 'السعر حسب التصميم، اسأل على واتساب.': 'Priced per design, ask on WhatsApp.',
     // shop and rail
-    'الكل': 'All', 'كريسماس': 'Christmas', 'شبابي': 'Youth', 'أساسي': 'Basics', 'لون القطعة': 'Garment colour', 'عدّل في المصمم': 'Edit in designer',
+    'الكل': 'All', 'كريسماس': 'Christmas', 'شبابي': 'Youth', 'عربي': 'Arabic', 'رسومات': 'Illustrated', 'بنات': 'Girls', 'ماتلبسش زي حد': 'Dont wear like others', 'كله هيعدّي': 'This too shall pass', 'مش دلوقتي': 'Not now', 'رايق بالخط': 'Calm in calligraphy', 'سهران': 'Up all night', 'قلبي أبيض': 'White heart', 'تعبان بس شيك': 'Tired but stylish', 'ولا يهمك': 'No worries', 'قاهري': 'Cairene', 'أصيل': 'Authentic', 'الدنيا بخير': 'All is well', 'شغال على نفسي': 'Working on myself', 'خمسة وخميسة': 'Hamsa', 'دعوة أمي': 'Mum prayer', 'ستريت فود': 'Street food', 'ناجي من الزحمة': 'Survived the traffic', 'الجو نار': 'It is fire', 'مزاجي قطط': 'Cat mood', 'ابن الحضارة': 'Son of civilisation', 'قلب أسد': 'Lionheart', 'ابن الصحرا': 'Desert kid', 'مهرجان': 'Mahraganat', 'بنت جدعة': 'Brave girl', 'أساسي': 'Basics', 'لون القطعة': 'Garment colour', 'عدّل في المصمم': 'Edit in designer',
     'هودي رمادي ملانج': 'Heather Grey Hoodie', 'زيب هودي رمادي': 'Grey Zip Hoodie', 'هودي أحمر': 'Red Hoodie', 'هودي نبيتي': 'Maroon Hoodie', 'هودي أخضر بترولي': 'Teal Hoodie', 'هودي لبني': 'Light Blue Hoodie', 'هودي بني': 'Brown Hoodie', 'هودي رمادي غامق': 'Charcoal Hoodie', 'هودي كحلي': 'Navy Hoodie', 'هودي موف': 'Plum Hoodie',
     'الجاهز.': 'Ready to wear.', 'السعر والمقاسات المتاحة على واتساب.': 'Price and available sizes on WhatsApp.', 'أقسام المتجر': 'Shop sections', 'نوع التصميم': 'Design type', 'جاهز يتلبس': 'Ready to wear', 'ملابس جاهزة': 'Ready-made clothing', 'بتصميمات زيّك': 'With ZAYAK designs', 'ملابس جاهزة سادة': 'Plain ready-made', 'قطع جاهزة من غير طباعة، بصورها الحقيقية. اسحب الشماعة ودوس على القطعة.': 'Plain pieces with real photos. Swipe the rail and tap a piece.', 'تيشرتات وهوديز بتصميماتنا': 'Tees and hoodies with our designs',
     'اسأل على واتساب': 'Ask on WhatsApp', 'اسحب الشماعة شمال': 'Scroll the rail left', 'اسحب الشماعة يمين': 'Scroll the rail right', 'تصميمات زيّك على الشماعة': 'ZAYAK designs on the rail', 'الملابس الجاهزة على الشماعة': 'Ready-made on the rail', 'قطعة جاهزة من غير طباعة. السعر والمقاسات المتاحة بنأكدهم على واتساب.': 'A plain ready-made piece. We confirm price and sizes on WhatsApp.', 'اللون': 'Colour',

@@ -15,11 +15,11 @@ let phones = 0
 
 function payload(design: object = { kind: 'library', id: 'equal' }, extra: object = {}) {
   const item = {
-    config: { productId: 'tee', fabricId: 'light', colorId: 'black', size: 'L', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1 },
+    config: { productId: 'hoodie', fabricId: 'sponge', colorId: 'black', size: 'L', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1 },
     design, layout: { scale: 1, rot: 0, pos: { front: null, back: null } },
   }
   const who = { name: 'عميل تجربة', phone: `010${30000000 + ++phones}`, gov: 'القاهرة', address: 'عنوان تجربة طويل', notes: '' }
-  const lines = [{ productId: 'tee', total: site.computePrice(item.config, shop.catalog, shop.offers).total }]
+  const lines = [{ productId: 'hoodie', total: site.computePrice(item.config, shop.catalog, shop.offers).total }]
   const expectedTotal = site.computeCartTotals(lines, null, site.shippingFor(who.gov, shop.catalog)).total
   return { ...plain(site.orderPayload({ requestId: site.newId(), items: [item], customer: who, coupon: '', payment: 'cod', expectedTotal })), ...extra }
 }
@@ -31,7 +31,7 @@ const visible = async (table: string) => (await db.query<any>(`select * from ${t
 
 beforeAll(async () => {
   db = await createDb(['0001_init.sql', '0003_seed.sql', '0004_grants.sql', '0005_storefront_catalog.sql',
-    '0006_admin_coupons.sql', '0007_orders.sql', '0009_customer_orders.sql'])
+    '0006_admin_coupons.sql', '0007_orders.sql', '0009_customer_orders.sql', '0011_real_catalog.sql'])
   await db.query('insert into auth.users (id) values ($1), ($2)', [SARA, OMAR])
 }, 60_000)
 
