@@ -62,7 +62,7 @@ describe('ordering a seasonal design', () => {
 
   beforeAll(async () => {
     db = await createDb(['0001_init.sql', '0003_seed.sql', '0004_grants.sql',
-      '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0011_real_catalog.sql'])
+      '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0011_real_catalog.sql', '0012_owner_prices.sql', '0013_deposit_print.sql'])
   }, 60_000)
 
   test.each(XMAS)('the database accepts and stores %s', async id => {

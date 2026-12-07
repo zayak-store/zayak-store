@@ -150,7 +150,9 @@ function renderQtyStep() {
 function updateQtyNotes() {
   const pr = computePrice(dzConfig(), cat(), store.offers);
   if (!pr) return;
-  let t = pr.tierPct ? `خصم الكمية: <b>${pr.tierPct}%</b>.` : 'مفيش خصم كمية لسه.';
+  // with one tier only, quantity prices are agreed on WhatsApp
+  let t = cat().tiers.length < 2 ? 'عايز كمية؟ السعر الخاص للكميات بنتفق عليه على واتساب.'
+    : pr.tierPct ? `خصم الكمية: <b>${pr.tierPct}%</b>.` : 'مفيش خصم كمية لسه.';
   if (pr.nextTier) t += ` زوّد <b class="num">${pr.nextTier.need}</b> ${pr.nextTier.need === 1 ? 'قطعة' : 'قطع'} وتاخد <b>${pr.nextTier.pct}%</b>.`;
   $('#dz-tier').innerHTML = t;
   $('#dz-stock-warn').textContent = stockProblem();

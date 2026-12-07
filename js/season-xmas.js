@@ -116,9 +116,8 @@
       frame = 0;
       if (!allowed()) { ctx.clearRect(0, 0, w, h); return; }
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = dark ? 'rgba(255,255,255,.34)' : 'rgba(112,150,190,.26)';
+      ctx.fillStyle = 'rgba(112,150,190,.26)';
       ctx.beginPath();
       flakes = flakes.map(f => {
         const y = f.y + f.v * dt;

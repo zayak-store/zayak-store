@@ -51,3 +51,9 @@
 @media (min-width: 1000px) { .clothes-grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
 @media (max-width: 420px) { .quick { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .hero-stage .hero-tilt { animation: none !important; } }
+
+/* ---------- pieces stand on the plain page: no tinted stages, no blob behind the hero, no frame ----------
+   (a background is only for stickers, later) */
+.cat-card .stage, .ready-card .stage, .cat-card:nth-child(n) .stage, .ready-card:nth-child(n) .stage { background: transparent; }
+.hero-stage::before, html.xmas .hero-stage::after { content: none; display: none; }
+.rail-big, .stage-box { background: transparent; }

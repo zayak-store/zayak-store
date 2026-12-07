@@ -180,7 +180,7 @@ function renderCheckout(body, foot) {
       <div class="field"><label for="co-notes">ملاحظات (اختياري)</label><input class="input" id="co-notes" maxlength="500" value="${esc(prev.notes)}"></div>
       <fieldset class="pay-opt"><legend>طريقة الدفع</legend>
         <div class="method"><input type="radio" name="co-pay" id="co-pay-cod" value="cod"${deposit ? ' disabled' : ' checked'}><label for="co-pay-cod"><b>كاش عند الاستلام</b><span class="d">بتدفع للمندوب لما القطعة توصلك.</span>${deposit ? '<span class="why">مش متاح لأن في السلة تصميم خاص بيك.</span>' : ''}</label></div>
-        <div class="method"><input type="radio" name="co-pay" id="co-pay-deposit" value="deposit"${deposit ? ' checked' : ''}><label for="co-pay-deposit"><b>عربون 50% إنستاباي أو محفظة</b><span class="d">والباقي عند الاستلام. هنبعتلك بيانات التحويل على واتساب.</span></label></div>
+        <div class="method"><input type="radio" name="co-pay" id="co-pay-deposit" value="deposit"${deposit ? ' checked' : ''}><label for="co-pay-deposit"><b>عربون إنستاباي أو محفظة</b><span class="d">العربون هو مصاريف الشحن، ولو في طباعة بتصميمك بيتضاف تمن الطباعة. والباقي عند الاستلام. هنبعتلك بيانات التحويل على واتساب.</span></label></div>
         ${deposit ? '<p class="hint">التصميم المرفوع أو المكتوب بيتطبع مخصوص ليك ومينفعش يترجع، عشان كده بنطلب عربون قبل الطباعة.</p>' : ''}
       </fieldset>
       <div id="co-totals"></div>
@@ -200,13 +200,15 @@ function renderCheckoutTotals() {
   const cp = currentCoupon(lines);
   const gov = $('#co-gov').value;
   const t = computeCartTotals(lines, cp, gov ? shippingFor(gov, cat()) : 0);
-  const deposit = needsDeposit(store.cart);
+  const payEl = document.querySelector('input[name="co-pay"]:checked');
+  const deposit = needsDeposit(store.cart) || (payEl && payEl.value === 'deposit');
+  const printDue = ownArtPrintDue(lines);
   host.innerHTML = `<div class="price-panel">
     <div class="pl"><span>المجموع (${store.cart.reduce((a, i) => a + i.config.qty, 0)} قطعة)</span><span class="num">${fmt(t.subtotal)}</span></div>
     ${t.discount ? `<div class="pl minus"><span>كوبون ${esc(cp.coupon.code)}</span><span class="num">−${fmt(t.discount)}</span></div>` : ''}
     <div class="pl"><span>الشحن${gov ? ' لـ' + esc(gov) : ''}</span><span class="num">${gov ? fmt(t.shipping) : 'اختار المحافظة'}</span></div>
     <div class="pl sum"><span>الإجمالي</span><span class="num">${fmt(t.total)}</span></div>
-    ${deposit ? `<div class="pl"><span>العربون دلوقتي</span><span class="num">${fmt(Math.ceil(t.total / 2))}</span></div>` : ''}
+    ${deposit ? `<div class="pl"><span>${printDue ? 'العربون دلوقتي (الشحن + تمن الطباعة)' : 'العربون دلوقتي (مصاريف الشحن)'}</span><span class="num">${gov ? fmt(depositFor(t.shipping, cat(), printDue, t.total)) : 'اختار المحافظة'}</span></div>` : ''}
   </div>`;
 }
 
@@ -313,7 +315,7 @@ async function refreshAfterRefusal(e) {
 function renderDone(body, foot) {
   const o = lastOrder, s = o.summary;
   const message = whatsappOrderText({ orderNo: s.order_no, name: o.customer.name, total: s.total, deposit: s.deposit_due,
-    lines: o.lines.map(l => l.name + ' × ' + l.qty + ' (' + l.detail + ')') });
+    lines: o.lines.map(l => inPageLanguage(l.name) + ' × ' + l.qty + ' (' + inPageLanguage(l.detail) + ')') });
   const whatsapp = String(CONTACT.whatsapp || '').replace(/\D/g, '');
   body.innerHTML = `<div class="receipt">
     <p class="muted-l">رقم الطلب</p>
@@ -374,6 +376,7 @@ function bindDrawer() {
   d.addEventListener('change', e => {
     if (e.target.dataset.cqInput) setCartQty(e.target.dataset.cqInput, e.target.value);
     if (e.target.id === 'co-gov') { checkoutDraft.gov = e.target.value; renderCheckoutTotals(); }
+    if (e.target.name === 'co-pay') renderCheckoutTotals();
   });
   d.addEventListener('submit', e => {
     if (e.target.id === 'coupon-form') {

@@ -20,16 +20,6 @@ function bindGlobal() {
   });
   $('#skip-link').addEventListener('click', e => { e.preventDefault(); const m = $('#view-' + currentView); m.focus(); });
 
-  // light / dark switch
-  const tb = $('#theme-btn');
-  const syncTheme = () => { const dark = document.documentElement.getAttribute('data-theme') === 'dark'; tb.setAttribute('aria-pressed', String(dark)); tb.setAttribute('aria-label', dark ? 'الوضع الفاتح' : 'الوضع الغامق'); };
-  syncTheme();
-  tb.addEventListener('click', () => {
-    const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
-    if (dark) document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme');
-    try { localStorage.setItem('zayak-theme', dark ? 'dark' : 'light'); } catch (e) { /* ignore */ }
-    syncTheme();
-  });
   // promo code: copy on tap
   $('#promo-code').addEventListener('click', () => {
     const done = () => toast('اتنسخ الكود ZAYAK10. حطه في السلة وخد خصم 10%.');

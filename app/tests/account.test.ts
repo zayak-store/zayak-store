@@ -31,7 +31,7 @@ const visible = async (table: string) => (await db.query<any>(`select * from ${t
 
 beforeAll(async () => {
   db = await createDb(['0001_init.sql', '0003_seed.sql', '0004_grants.sql', '0005_storefront_catalog.sql',
-    '0006_admin_coupons.sql', '0007_orders.sql', '0009_customer_orders.sql', '0011_real_catalog.sql'])
+    '0006_admin_coupons.sql', '0007_orders.sql', '0009_customer_orders.sql', '0011_real_catalog.sql', '0012_owner_prices.sql', '0013_deposit_print.sql'])
   await db.query('insert into auth.users (id) values ($1), ($2)', [SARA, OMAR])
 }, 60_000)
 

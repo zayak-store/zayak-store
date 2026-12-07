@@ -18,7 +18,8 @@ let railPick = null;   // the piece open in the sheet: { kind, designId, colorId
 function homeRailItems() {
   if (!productOk('hoodie')) return [];
   return readyDesigns('all').slice(0, RAIL_DESIGNS).map((d, i) => {
-    const color = C(CARD_COLORS[i % CARD_COLORS.length]) || cat().colors[0];
+    // only colours we have a real photo of: the others would be drawn
+    const color = C(PHOTO_COLORS[i % PHOTO_COLORS.length]) || cat().colors[0];
     const price = computePrice(quickConfig('hoodie', color.id, 'L'), cat(), store.offers);
     return { name: d.name, tag: fmt(price.unit), picture: photoHoodie(color.id, d.id),
       data: `data-rail-design="${d.id}" data-rail-color="${color.id}"` };

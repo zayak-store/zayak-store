@@ -23,7 +23,6 @@ function photoHoodie(colorId, designId) {
 /* ---------- ready designs: one card, used on the home page and in the store ---------- */
 const READY_ON_HOME = 6;
 const READY_PIECES = ['hoodie', 'slim'];
-const CARD_COLORS = ['black', 'offwhite', 'olive', 'burgundy', 'beige', 'petrol'];
 const DESIGN_SETS = [
   { id: 'all', name: 'الكل' }, { id: 'xmas', name: 'كريسماس' }, { id: 'youth', name: 'شبابي' },
   { id: 'ar', name: 'عربي' }, { id: 'en', name: 'English' }, { id: 'art', name: 'رسومات' }, { id: 'girls', name: 'بنات' }, { id: 'classic', name: 'أساسي' }
@@ -45,16 +44,20 @@ function quickConfig(productId, colorId, size) {
   const fabricId = p.fabrics.find(f => fabricOk(productId, f)) || p.fabrics[0];
   return { productId, fabricId, colorId, size, methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1 };
 }
-const mockup = (productId, colorId, designId) => productId === 'hoodie'
-  ? photoHoodie(colorId, designId)
-  : renderGarment({ productId, colorId, side: 'front', design: { kind: 'library', id: designId }, placements: ['chest'], printSize: 'A3', fx: 0.5, fy: 0.16 });
+const mockup = (productId, colorId, designId) => photoHoodie(colorId, designId);   // both fits are photographed hoodies
+
+/* The colour a card shows: the visitor's pick if this piece comes in it, else one of the piece's own. */
+function cardColor(piece, designId, index) {
+  const own = colorsOfProduct(piece);
+  const picked = cardColors[designId];
+  return own.find(c => c.id === picked) || own[index % own.length] || cat().colors[0];
+}
 
 function readyCard(d, index) {
   const piece = pieceNow();
-  const colorId = cardColors[d.id] || CARD_COLORS[index % CARD_COLORS.length];
-  const color = C(colorId) || cat().colors[0];
+  const color = cardColor(piece, d.id, index);
   const pr = computePrice(quickConfig(piece, color.id, 'L'), cat(), store.offers);
-  const dots = cat().colors.map(c =>
+  const dots = colorsOfProduct(piece).map(c =>
     `<button type="button" class="cdot" data-dot="${c.id}" aria-label="${esc(d.name)} على ${esc(c.name)}" aria-pressed="${c.id === color.id}"><i style="background:${c.hex}"></i></button>`).join('');
   const canAdd = productOk(piece) && !methodBlockReason(M('dtf') || { available: false }, { qty: 1, designKind: 'library' }, cat());
   return `
@@ -66,7 +69,7 @@ function readyCard(d, index) {
         <div class="cdots" role="group" aria-label="لون القطعة">${dots}</div>
         <div class="quick">
           <label class="visually-hidden" for="qs-${index}-${d.id}">المقاس</label>
-          <select class="input quick-size" id="qs-${index}-${d.id}">${cat().sizes.map(s => `<option${s === 'L' ? ' selected' : ''}>${s}</option>`).join('')}</select>
+          <select class="input quick-size" id="qs-${index}-${d.id}">${sizesOfProduct(piece).map(s => `<option${s === 'L' ? ' selected' : ''}>${s}</option>`).join('')}</select>
           <button class="btn btn-dark btn-sm" type="button" data-quick-add="${d.id}"${canAdd ? '' : ' disabled'}>ضيف للسلة</button>
         </div>
         <button class="link-btn" type="button" data-order-design="${d.id}">عدّل في المصمم</button>

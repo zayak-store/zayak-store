@@ -13,7 +13,7 @@ const info = async (code: string) =>
 
 beforeAll(async () => {
   db = await createDb(['0001_init.sql', '0003_seed.sql', '0004_grants.sql',
-    '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0011_real_catalog.sql'])
+    '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0011_real_catalog.sql', '0012_owner_prices.sql'])
 }, 60_000)
 
 describe('coupons', () => {

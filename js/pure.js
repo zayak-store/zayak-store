@@ -22,7 +22,7 @@ function seedCatalog() {
   return {
     products: [
       { id: 'hoodie', name: 'هودي ريجولار', base: 650, available: true, soon: false, fabrics: ['sponge'], colors: ['olive', 'burgundy', 'black', 'offwhite'], sizes: ['M', 'L', 'XL', '2XL'] },
-      { id: 'slim', name: 'هودي سليم فيت', base: 650, available: true, soon: false, fabrics: ['sponge'], colors: ['petrol', 'black', 'beige', 'brown'], sizes: ['L', 'XL', '2XL'] },
+      { id: 'slim', name: 'هودي سليم فيت', base: 550, available: true, soon: false, fabrics: ['sponge'], colors: ['petrol', 'black', 'beige', 'brown'], sizes: ['L', 'XL', '2XL'] },
       { id: 'round', name: 'راوند', base: 0, available: false, soon: true, fabrics: ['sponge'], colors: ['olive', 'burgundy', 'black', 'babyblue', 'champagne'], sizes: ['M', 'L', 'XL', '2XL'] },
       { id: 'zip', name: 'هودي سوستة', base: 0, available: false, soon: true, fabrics: ['sponge'], colors: ['olive', 'burgundy', 'black', 'champagne'], sizes: ['M', 'L', 'XL', '2XL'] }
     ],
@@ -62,17 +62,15 @@ function seedCatalog() {
       { id: 'back', name: 'ضهر' },
       { id: 'sleeve', name: 'كُم' }
     ],
+    // quantity prices are agreed on WhatsApp (owner, 2026-12-07): no automatic quantity discount
     tiers: [
-      { min: 1, pct: 0, label: '1–4' },
-      { min: 5, pct: 7, label: '5–19' },
-      { min: 20, pct: 15, label: '20–49' },
-      { min: 50, pct: 22, label: '+50' }
+      { min: 1, pct: 0, label: '1+' }
     ],
     zones: { metro: 80, delta: 90, upper: 100, frontier: 100 },
     zoneNames: { metro: 'القاهرة الكبرى', delta: 'الدلتا والقناة', upper: 'الصعيد', frontier: 'المحافظات الحدودية' },
     screenMinQty: 20,
     bulkQty: 20,
-    depositTrips: 2   // the deposit of a custom order is the shipping fee there and back
+    depositTrips: 1   // the deposit is the shipping fee one way (+ the print price of custom artwork)
   };
 }
 
@@ -185,8 +183,20 @@ function normalizeDigits(s) {
 }
 function isEgyptMobile(s) { return /^01[0125]\d{8}$/.test(normalizeDigits(s).replace(/[\s-]/g, '')); }
 
-/* The deposit of a custom order: the shipping fee there and back (the database does the same sum). */
-function depositFor(shipping, catalog) { return (shipping || 0) * (catalog && catalog.depositTrips != null ? catalog.depositTrips : 2); }
+/* Artwork the customer brought (the database counts the same kinds): printed only for them. */
+const OWN_ART_KINDS = ['upload', 'text'];
+/* The print price of the customer's own artwork in the cart. lines: [{ item, pr }] as cartLines() gives them. */
+function ownArtPrintDue(lines) {
+  return (lines || []).reduce((a, l) => a + (l.pr && l.item && l.item.design && OWN_ART_KINDS.indexOf(l.item.design.kind) !== -1
+    ? l.pr.printTotal * l.pr.qty : 0), 0);
+}
+/* The deposit (the database does the same sum): the shipping fee, + the print price of the customer's
+   own artwork, never more than the order total. */
+function depositFor(shipping, catalog, printDue, total) {
+  const trips = catalog && catalog.depositTrips != null ? catalog.depositTrips : 1;
+  const due = (shipping || 0) * trips + (printDue || 0);
+  return total != null ? Math.min(total, due) : due;
+}
 
 /* Any custom artwork (upload / AI / typed text / studio) → deposit required, no pure cash on delivery. */
 const CUSTOM_KINDS = ['upload', 'ai', 'text'];

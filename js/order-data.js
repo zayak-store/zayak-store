@@ -8,7 +8,7 @@ const STATUSES = [
   { id: 'in_production', name: 'بيتطبع' }, { id: 'ready', name: 'جاهز' }, { id: 'shipped', name: 'اتشحن' },
   { id: 'delivered', name: 'اتسلّم' }, { id: 'cancelled', name: 'ملغي' }, { id: 'returned', name: 'مرتجع' }
 ];
-const PAY_LABEL = { cod: 'كاش عند الاستلام', deposit: 'عربون 50% والباقي عند الاستلام', agreed: 'متفق عليه مع العميل' };
+const PAY_LABEL = { cod: 'كاش عند الاستلام', deposit: 'عربون والباقي عند الاستلام', agreed: 'متفق عليه مع العميل' };
 const orderNumber = n => 'ZK-' + n;
 
 /** Random version-4 id; works without crypto.randomUUID (older phones). */
@@ -89,12 +89,25 @@ function orderErrorText(e) {
   return detail ? text + ' (' + detail + ')' : text;
 }
 
-/** o: { orderNo, name, total, deposit, lines: [text] } */
-function whatsappOrderText(o) {
-  const money = n => n.toLocaleString('en-US') + ' ج.م';
-  return ['أهلاً زيّك، أنا ' + o.name + ' وعملت طلب رقم ' + orderNumber(o.orderNo) + ':']
+/** The language of the page the customer is reading: the message to the shop is written in it. */
+const pageLanguage = () => (typeof document !== 'undefined' && document.documentElement.lang === 'en') ? 'en' : 'ar';
+
+/** Arabic store text in the page's language (English when the visitor reads English and the text is known). */
+function inPageLanguage(text) {
+  if (pageLanguage() !== 'en' || typeof window === 'undefined' || !window.zayakTranslate) return text;
+  const english = window.zayakTranslate(text);
+  return english === null || english === undefined ? text : english;
+}
+
+/** o: { orderNo, name, total, deposit, lines: [text] }; lang: 'ar' or 'en' (default: the page's) */
+function whatsappOrderText(o, lang) {
+  const en = (lang || pageLanguage()) === 'en';
+  const money = n => en ? 'EGP ' + n.toLocaleString('en-US') : n.toLocaleString('en-US') + ' ج.م';
+  return (en
+    ? ["Hi ZAYAK, I'm " + o.name + ' and I placed order ' + orderNumber(o.orderNo) + ':']
+    : ['أهلاً زيّك، أنا ' + o.name + ' وعملت طلب رقم ' + orderNumber(o.orderNo) + ':'])
     .concat(o.lines.map(l => '- ' + l))
-    .concat(['الإجمالي: ' + money(o.total)])
-    .concat(o.deposit ? ['العربون: ' + money(o.deposit)] : [])
+    .concat([(en ? 'Total: ' : 'الإجمالي: ') + money(o.total)])
+    .concat(o.deposit ? [(en ? 'Deposit: ' : 'العربون: ') + money(o.deposit)] : [])
     .join('\n');
 }

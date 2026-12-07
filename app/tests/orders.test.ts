@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test } from 'vitest'
 import { createDb, loadScripts, plain, roles } from './helpers'
 
 const site = loadScripts(['pure.js', 'order-data.js'], ['seedStore', 'computePrice', 'computeCartTotals',
-  'validateCoupon', 'shippingFor', 'methodBlockReason', 'needsDeposit', 'depositFor', 'findById', 'GOVERNORATES',
+  'validateCoupon', 'shippingFor', 'methodBlockReason', 'needsDeposit', 'depositFor', 'ownArtPrintDue', 'findById', 'GOVERNORATES',
   'orderPayload', 'readOrderRow', 'orderErrorText', 'whatsappOrderText', 'newId'])
 const shop = site.seedStore()
 
@@ -40,7 +40,7 @@ const hoodie50 = { code: 'HOODIE50', type: 'fixed', value: 50, start: '2026-01-0
 
 beforeAll(async () => {
   db = await createDb(['0001_init.sql', '0003_seed.sql', '0004_grants.sql',
-    '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0011_real_catalog.sql'])
+    '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0011_real_catalog.sql', '0012_owner_prices.sql', '0013_deposit_print.sql'])
   await db.query(`insert into storage.objects (bucket_id, name) values ('designs', $1)`, [FILE])
 }, 60_000)
 
@@ -97,11 +97,28 @@ describe('placing an order', () => {
     expect(item.design).toEqual({ kind: 'library', id: 'equal' })
   })
 
-  test('custom artwork needs a deposit of the shipping fee there and back, even when cash is requested', async () => {
-    const r = await order(payload([line({}, { kind: 'upload', url: 'data:image/png;base64,xx', file: FILE })], { payment: 'cod' }))
+  test('custom artwork needs a deposit of its print price + the shipping fee, even when cash is requested', async () => {
+    const own = line({ qty: 2, placements: ['chest', 'back'] }, { kind: 'upload', url: 'data:image/png;base64,xx', file: FILE })
+    const r = await order(payload([own, line()], { payment: 'cod' }))
+    const pr = site.computePrice(own.config, shop.catalog, shop.offers)
     expect(r.payment).toBe('deposit')
-    expect(r.deposit_due).toBe(2 * r.shipping)
-    expect(r.deposit_due).toBe(site.depositFor(r.shipping, shop.catalog))
+    expect(r.deposit_due).toBe(r.shipping + pr.printTotal * 2)
+    const printDue = site.ownArtPrintDue([{ item: own, pr }, { item: line(), pr: site.computePrice(line().config, shop.catalog, shop.offers) }])
+    expect(r.deposit_due).toBe(site.depositFor(r.shipping, shop.catalog, printDue, r.total))
+  })
+
+  test('a ready design paid by deposit pays the shipping fee only', async () => {
+    const r = await order(payload([line({ qty: 3 })], { payment: 'deposit' }))
+    expect(r).toMatchObject({ payment: 'deposit', deposit_due: r.shipping })
+    expect(r.deposit_due).toBe(site.depositFor(r.shipping, shop.catalog, 0, r.total))
+  })
+
+  test('the slim fit costs 550 and a big quantity gets no automatic discount', async () => {
+    const r = await order(payload([line({ productId: 'slim', colorId: 'petrol', qty: 20 })]))
+    const pr = site.computePrice({ productId: 'slim', fabricId: 'sponge', methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 20 }, shop.catalog, shop.offers)
+    expect(pr.base).toBe(550)
+    expect(pr.tierPct).toBe(0)
+    expect(r.subtotal).toBe(pr.unit * 20)
   })
 
   test('a ready design needs no deposit', async () => {

@@ -36,7 +36,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public revoke execute on functions from public;
   `)
-  for (const file of ['0001_init.sql', '0003_seed.sql', '0004_grants.sql', '0005_storefront_catalog.sql', '0011_real_catalog.sql']) {
+  for (const file of ['0001_init.sql', '0003_seed.sql', '0004_grants.sql', '0005_storefront_catalog.sql', '0011_real_catalog.sql', '0012_owner_prices.sql']) {
     await db.exec(sql(file))
   }
 }, 60_000)
