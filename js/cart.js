@@ -7,7 +7,17 @@ let lastOrder = null;
 let drawerOpener = null;
 let couponMsg = '';
 let sendingOrder = false;
-const TRIAL_NOTICE = 'نسخة تجريبية: الأسعار أرقام تجريبية، وبنأكدها معاك على واتساب قبل أي دفع.';
+const CONFIRM_NOTICE = 'هنأكد معاك الطلب والتفاصيل على واتساب قبل ما نطبع.';
+
+/* A library design in its usual spot shows on the photographed hoodie; anything moved or custom keeps its own drawing. */
+function cartPicture(item) {
+  const { config, design, layout } = item, pos = (layout && layout.pos) || {};
+  const plain = (config.placements || []).join() === 'chest' && config.printSize === 'A4'
+    && !pos.front && (!layout || (layout.scale === 1 && !layout.rot));
+  const photo = plain && design && design.kind === 'library' && libById(design.id)
+    && READY_PIECES.indexOf(config.productId) !== -1 && PHOTO_COLORS.indexOf(config.colorId) !== -1;
+  return photo ? photoHoodie(config.colorId, design.id) : (item.preview || '');
+}
 
 function lineSummary(cfg) {
   const p = P(cfg.productId), f = F(cfg.fabricId), c = C(cfg.colorId), m = M(cfg.methodId);
@@ -129,7 +139,7 @@ function renderDrawer() {
   body.innerHTML = lines.map(l => {
     const it = l.item, p = P(it.config.productId);
     return `<div class="cart-item">
-      <div class="pv">${it.preview || ''}</div>
+      <div class="pv">${cartPicture(it)}</div>
       <div>
         <h3>${esc(p ? p.name : '')}</h3>
         <div class="meta">${esc(lineSummary(it.config))}</div>
@@ -184,7 +194,7 @@ function renderCheckout(body, foot) {
         ${deposit ? '<p class="hint">التصميم المرفوع أو المكتوب بيتطبع مخصوص ليك ومينفعش يترجع، عشان كده بنطلب عربون قبل الطباعة.</p>' : ''}
       </fieldset>
       <div id="co-totals"></div>
-      <p class="notice">${TRIAL_NOTICE}</p>
+      <p class="notice">${CONFIRM_NOTICE}</p>
       <p class="agree">بتأكيد الطلب انت موافق على <a href="#returns" data-close-drawer>الاستبدال والاسترجاع</a> و<a href="#privacy" data-close-drawer>الخصوصية</a>، وإن أي صورة رفعتها ملكك أو معاك حق تطبعها.</p>
       <p class="motto checkout-motto" lang="en" dir="ltr" data-no-i18n>Your outfit reflects you.</p>
       <p class="err" id="co-form-err" role="alert"></p>
@@ -285,11 +295,17 @@ async function sendOrder(draft, sentIds) {
     sendingOrder = false; showSending();
     await refreshAfterRefusal(e);
     const out = $('#co-form-err');
-    if (out && drawerIsOpen()) out.textContent = orderErrorText(e); else toast(orderErrorText(e), 'error');
+    if (out && drawerIsOpen()) { out.textContent = orderErrorText(e); if (!orderRefusal(e)) offerWhatsApp(out, lines); } else toast(orderErrorText(e), 'error');
     return;
   }
   sendingOrder = false;
   orderAccepted({ summary, customer: draft.customer, lines }, sentIds);
+}
+/* The shop could not be reached at all: the customer can still send the same order as a message. */
+function offerWhatsApp(out, lines) {
+  const list = lines.map(l => inPageLanguage(l.name) + ' × ' + l.qty + ' (' + inPageLanguage(l.detail) + ')');
+  const href = whatsappLink('أهلاً زيّك، الموقع مابعتش طلبي. عايز أطلب:\n' + list.join('\n'));
+  if (href) out.insertAdjacentHTML('beforeend', ` <a class="link-btn" href="${esc(href)}" target="_blank" rel="noopener">ابعت الطلب على واتساب</a>`);
 }
 function orderAccepted(order, sentIds) {
   lastOrder = order;
@@ -332,7 +348,7 @@ function renderDone(body, foot) {
       <div class="pl"><span>الدفع</span><span>${esc(PAY_LABEL[s.payment] || '')}</span></div>
     </div>
   </div>
-  <p class="notice" style="margin-top:14px">${TRIAL_NOTICE}</p>`;
+  <p class="notice" style="margin-top:14px">${CONFIRM_NOTICE}</p>`;
   foot.innerHTML = (whatsapp ? `<a class="btn btn-volt btn-block" href="https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">ابعت الطلب على واتساب</a>` : '') +
     '<button class="btn btn-plain btn-block" type="button" data-close-drawer>تمام</button>';
 }

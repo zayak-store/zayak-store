@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <!-- language first, so English pages never flash Arabic -->
-<script src="js/i18n.js?v=10"></script>
-<script src="js/i18n-en.js?v=13"></script>
+<script src="js/i18n.js?v=11"></script>
+<script src="js/i18n-en.js?v=14"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FAFAF6">
-<title>زيّك ستور</title>
-<meta name="description" content="زيّك: صمّم تيشرتك أو هوديك وشوف السعر قبل ما تطلب. طباعة حسب الطلب وشحن لكل محافظات مصر.">
+<title>زيّك · هوديز بتصميمات مصرية أو بتصميمك</title>
+<meta name="description" content="هوديز تقيلة ودافية بتصميمات زيّك أو بتصميمك انت. شوف السعر قبل ما تطلب، وكاش عند الاستلام، وشحن لكل محافظات مصر.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="زيّك ستور · ماتلبسش زي حد. البس زيّك.">
-<meta property="og:description" content="صمّم قطعتك وشوف السعر قبل ما تطلب. شحن لكل مصر.">
+<meta property="og:description" content="هوديز بتصميمات زيّك أو بتصميمك انت. كاش عند الاستلام وشحن لكل مصر.">
 <meta property="og:image" content="https://zayak-store.github.io/zayak-store/assets/brand/share-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,11 +23,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@700&family=Readex+Pro:wght@300;400;500;600;700&family=Jost:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/styles.css?v=11">
-<link rel="stylesheet" href="css/store.css?v=10">
-<link rel="stylesheet" href="css/rail.css?v=11">
-<link rel="stylesheet" href="css/mobile.css?v=10">
-<link rel="stylesheet" href="css/season-xmas.css?v=10">
+<link rel="stylesheet" href="css/styles.css?v=12">
+<link rel="stylesheet" href="css/store.css?v=11">
+<link rel="stylesheet" href="css/rail.css?v=12">
+<link rel="stylesheet" href="css/mobile.css?v=11">
+<link rel="stylesheet" href="css/look.css?v=1">
+<link rel="stylesheet" href="css/season-xmas.css?v=12">
 </head>
 <body>
 <a class="skip" href="#home" id="skip-link">اقفز للمحتوى</a>
@@ -50,10 +51,8 @@
 
 <div class="promo dark" id="promo">
   <div class="wrap promo-in">
-    <span>أول طلب؟ خصم <b class="volt">10%</b> بكود</span>
+    <span>أول طلب؟ خصم 10% بكود</span>
     <button type="button" class="promo-code" id="promo-code" aria-label="انسخ كود الخصم ZAYAK10">ZAYAK10</button>
-    <span class="promo-sep" aria-hidden="true">·</span>
-    <span>كاش عند الاستلام وشحن لكل مصر</span>
   </div>
 </div>
 <header class="topbar">
@@ -65,14 +64,10 @@
     <nav class="nav" aria-label="القائمة الرئيسية">
       <a href="#home" data-nav="home">الرئيسية</a>
       <a href="#store" data-nav="store">المتجر</a>
-      <a href="#design" data-nav="design">صمّم قطعتك</a>
+      <a href="#design" data-nav="design">صمّم هوديك</a>
       <a href="#home" data-scroll="b2b">للفرق والشركات</a>
     </nav>
     <span class="spacer"></span>
-    <button class="icon-btn snow-btn" type="button" data-snow-btn hidden>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9.5 3.5 12 6l2.5-2.5M9.5 20.500 12 18l2.5 2.500"/><path class="snow-off" d="M3 3l18 18"/></svg>
-      <span class="snow-txt"></span>
-    </button>
     <button class="icon-btn lang-btn" type="button" data-lang-switch data-no-i18n aria-label="English / عربي"><span class="l-ar" lang="en">EN</span><span class="l-en" lang="ar">عربي</span></button>
     <a class="icon-btn" href="#account" data-account-link data-nav="account" aria-label="حسابي" hidden>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
@@ -88,7 +83,7 @@
   <nav class="mobile-nav" id="mobile-nav" aria-label="القائمة" hidden>
     <a href="#home" data-nav="home">الرئيسية</a>
     <a href="#store" data-nav="store">المتجر</a>
-    <a href="#design" data-nav="design">صمّم قطعتك</a>
+    <a href="#design" data-nav="design">صمّم هوديك</a>
     <a href="#home" data-scroll="b2b">للفرق والشركات</a>
     <a href="#account" data-account-link data-nav="account" hidden>حسابي</a>
   </nav>
@@ -96,92 +91,97 @@
 
 <!-- ================= HOME ================= -->
 <main id="view-home" data-view="home" tabindex="-1">
-  <section class="hero wrap" aria-labelledby="hero-title">
-    <div class="hero-grid">
-      <div>
+  <section class="cover dark" aria-labelledby="hero-title">
+    <picture class="cover-photo">
+      <source media="(max-width: 759px)" srcset="assets/look/maroon-model-s.webp?v=1 560w, assets/look/maroon-model.webp?v=1 928w" sizes="100vw">
+      <img src="assets/look/maroon-model.webp?v=1" alt="شاب لابس هودي نبيتي من زيّك" width="928" height="1152" fetchpriority="high">
+    </picture>
+    <div class="wrap cover-in">
+      <div class="cover-copy">
         <p class="motto hero-motto" lang="en" dir="ltr" data-no-i18n>Your outfit reflects you.</p>
         <h1 id="hero-title">
           <span class="line"><span class="w">ماتلبسش</span> <span class="w">زي</span> <span class="w">حد.</span></span>
           <span class="line volt"><span class="w">البس</span> <span class="w">زيّك.</span></span>
         </h1>
-        <p class="hero-sub">اختار القطعة واللون، حط تصميمك أو اختار من عندنا، وشوف السعر قدامك قبل ما تطلب. بنطبع ونشحن لكل محافظات مصر.</p>
+        <p class="hero-sub">هودي تقيل ودافي، عليه تصميم من عندنا أو من دماغك انت.</p>
         <div class="hero-cta">
-          <a class="btn btn-volt" href="#design" data-go-design>صمّم قطعتك</a>
-          <a class="link-btn" href="#store">ادخل المتجر</a>
+          <a class="btn btn-volt" href="#store">شوف التصميمات</a>
+          <a class="btn btn-ghost" href="#design" data-go-design>صمّم هوديك</a>
         </div>
-        <ul class="trust" aria-label="ليه زيّك">
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>كاش عند الاستلام</li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>شحن لكل مصر</li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-8-8V4h8z"/><circle cx="8.5" cy="8.5" r="1.5"/></svg>السعر قدامك قبل الطلب</li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3c-1 1.5-2.4 2-4 2s-3-.5-4-2z"/></svg>من قطعة واحدة</li>
-        </ul>
+        <p class="cover-price num" id="cover-price"></p>
       </div>
+    </div>
+  </section>
+
+  <ul class="assure wrap" id="assure" aria-label="ليه زيّك">
+    <li>كاش عند الاستلام</li>
+    <li>شحن لكل محافظات مصر</li>
+    <li>من قطعة واحدة</li>
+    <li>السعر قدامك قبل الطلب</li>
+  </ul>
+
+  <section class="section wrap" id="ready" aria-labelledby="ready-title" tabindex="-1">
+    <div class="section-head">
+      <h2 class="section-title" id="ready-title">تصميمات زيّك</h2>
+      <a class="more-link" href="#store">شوفهم كلهم</a>
+    </div>
+    <div class="ready-grid" id="ready-grid"></div>
+  </section>
+
+  <section class="section wrap" id="shop" aria-labelledby="cat-title" tabindex="-1">
+    <div class="section-head">
+      <h2 class="section-title" id="cat-title">قصّتين، واختار راحتك</h2>
+      <button type="button" class="more-link" data-size-guide>دليل المقاسات</button>
+    </div>
+    <div class="cat-grid" id="cat-grid"></div>
+    <p class="cat-soon" id="cat-soon" hidden></p>
+  </section>
+
+  <section class="try" id="try" aria-labelledby="try-title">
+    <div class="wrap try-in">
       <div class="hero-visual">
-        <div class="hero-stage" id="hero-stage" role="img" aria-label="تيشرت وهودي بيتغير لونهم وتصميمهم: أي قطعة، أي تصميم">
+        <div class="hero-stage" id="hero-stage" role="img" aria-label="هودي بيتغير لونه وتصميمه">
           <div class="hero-tilt" id="hero-tilt">
             <div class="layer" id="hero-a"></div>
             <div class="layer off" id="hero-b" aria-hidden="true"></div>
           </div>
-          <span class="float-chip v c1" aria-hidden="true">فوم بارز</span>
-          <span class="float-chip c2" aria-hidden="true">تطريز</span>
-          <span class="float-chip c3" aria-hidden="true">DTF ملون</span>
-          <span class="tag" id="hero-tag">تيشرت أسود · طبعة DTF</span>
         </div>
+        <p class="hero-tag" id="hero-tag"></p>
         <div class="hero-swatches" id="hero-swatches" role="group" aria-label="جرّب لون القطعة"></div>
+      </div>
+      <div class="try-copy">
+        <h2 class="section-title" id="try-title">عندك فكرة؟ البسها.</h2>
+        <ol class="try-steps">
+          <li><b>اختار القصّة واللون والمقاس</b><span>كل اختيار بتشوفه على القطعة على طول.</span></li>
+          <li><b>حط تصميمك</b><span>ارفع صورة، اكتب جملة، أو خد من مكتبتنا.</span></li>
+          <li><b>اطلب وانت عارف السعر</b><span>السعر بيتحسب قدامك، وبنأكد معاك قبل ما نطبع.</span></li>
+        </ol>
+        <a class="btn btn-volt" href="#design" data-go-design>ابدأ التصميم</a>
       </div>
     </div>
   </section>
 
-  <div class="marquee" id="marquee" aria-label="طرق الطباعة: DTF، رابر، فينيل، فوم، سبليميشن، سكرين، تطريز، UV DTF">
-    <div class="marquee-track" id="marquee-track" aria-hidden="true"></div>
-  </div>
+  <section class="cloth dark" aria-labelledby="cloth-title">
+    <div class="wrap">
+      <h2 class="section-title" id="cloth-title">الخامة عن قرب</h2>
+      <div class="cloth-grid">
+        <figure><img src="assets/look/fabric.webp?v=1" srcset="assets/look/fabric-s.webp?v=1 560w, assets/look/fabric.webp?v=1 928w" sizes="(max-width: 759px) 78vw, 360px" alt="قماش الهودي وجيبه عن قرب" width="928" height="1152" loading="lazy" decoding="async"><figcaption><b>قماش تقيل</b><span>تحسّه بإيدك من أول لمسة.</span></figcaption></figure>
+        <figure><img src="assets/look/fleece.webp?v=1" srcset="assets/look/fleece-s.webp?v=1 560w, assets/look/fleece.webp?v=1 928w" sizes="(max-width: 759px) 78vw, 360px" alt="بطانة الهودي من جوه" width="928" height="1152" loading="lazy" decoding="async"><figcaption><b>مبطّن من جوه</b><span>ناعم ودافي.</span></figcaption></figure>
+        <figure><img src="assets/look/cuff.webp?v=1" srcset="assets/look/cuff-s.webp?v=1 560w, assets/look/cuff.webp?v=1 928w" sizes="(max-width: 759px) 78vw, 360px" alt="أستك كُم الهودي" width="928" height="1152" loading="lazy" decoding="async"><figcaption><b>كُم بأستك ريب</b><span>ماسك شكله على إيدك.</span></figcaption></figure>
+      </div>
+    </div>
+  </section>
 
-  <section class="rail-section wrap" aria-labelledby="rail-title">
-    <div class="eyebrow">على الشماعة</div>
-    <h2 class="section-title" id="rail-title">اسحب واختار زيّك</h2>
+  <section class="section wrap rail-section" aria-labelledby="rail-title">
+    <div class="section-head">
+      <h2 class="section-title" id="rail-title">اسحب واختار زيّك</h2>
+    </div>
     <div class="rail-host" id="home-rail"></div>
   </section>
 
-  <section class="section wrap reveal" id="shop" aria-labelledby="cat-title" tabindex="-1">
+  <section class="section wrap" id="effects" aria-labelledby="fx-title" tabindex="-1">
     <div class="section-head">
-      <div>
-        <div class="eyebrow">ابدأ من القطعة</div>
-        <h2 class="section-title" id="cat-title">اختار قطعتك</h2>
-      </div>
-      <p class="muted">دوس على القطعة وكمّل تصميمها على طول.</p>
-    </div>
-    <div class="cat-grid" id="cat-grid"></div>
-  </section>
-
-  <section class="section wrap reveal" aria-labelledby="how-title">
-    <div class="eyebrow">إزاي بتشتغل</div>
-    <h2 class="section-title" id="how-title">تلات خطوات</h2>
-    <div class="steps" style="margin-top:26px">
-      <div class="step">
-        <span class="n" aria-hidden="true">1</span>
-        <h3><svg viewBox="0 0 32 32" fill="none" stroke="#D6FF38" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M11 4c1 3 9 3 10 0l7 4-3 6-3-1v15H10V13l-3 1-3-6z"/></svg>اختار القطعة والخامة</h3>
-        <p>تيشرت، أوفرسايز، هودي أو سويت شيرت. قطن خفيف، تقيل، أو بوليستر.</p>
-      </div>
-      <div class="step">
-        <span class="n" aria-hidden="true">2</span>
-        <h3><svg viewBox="0 0 32 32" fill="none" stroke="#D6FF38" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="22" height="22"/><path d="M5 21l7-7 5 5 3-3 7 7"/><circle cx="21" cy="11" r="2"/></svg>حط تصميمك وشوف السعر</h3>
-        <p>ارفع صورة، اكتب جملة، أو اختار من المكتبة. السعر بيتحسب قدامك وانت بتختار.</p>
-      </div>
-      <div class="step">
-        <span class="n" aria-hidden="true">3</span>
-        <h3><svg viewBox="0 0 32 32" fill="none" stroke="#D6FF38" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h16v13H3zM19 13h6l4 5v4H19z"/><circle cx="9" cy="24" r="2.5"/><circle cx="24" cy="24" r="2.5"/></svg>توصلك لحد البيت</h3>
-        <p>بنطبع ونغلّف ونشحن لأي محافظة. بتدفع عند الاستلام أو بعربون للتصميمات الخاصة.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section wrap reveal" id="effects" aria-labelledby="fx-title" tabindex="-1">
-    <div class="section-head">
-      <div>
-        <div class="eyebrow">الطبعة عن قرب</div>
-        <h2 class="section-title" id="fx-title">كل طبعة ليها إحساس</h2>
-      </div>
-      <p class="muted">اختار نوع وشوف شكله على القماش.</p>
+      <h2 class="section-title" id="fx-title">كل طبعة ليها إحساس</h2>
     </div>
     <div class="fx">
       <div class="fx-list" id="fx-list" role="tablist" aria-label="أنواع الطباعة"></div>
@@ -189,111 +189,60 @@
     </div>
   </section>
 
-  <section class="section wrap reveal" id="ready" aria-labelledby="ready-title" tabindex="-1">
-    <div class="section-head">
-      <div>
-        <div class="eyebrow">من المكتبة</div>
-        <h2 class="section-title" id="ready-title">تصميمات جاهزة</h2>
-      </div>
-      <p class="muted">كل تصميم ينفع على أي قطعة وأي لون.</p>
-    </div>
-    <div class="ready-tools" id="ready-piece"></div>
-    <div class="ready-grid" id="ready-grid"></div>
-    <div class="ready-more"><a class="btn btn-volt" href="#store">شوف كل المتجر</a></div>
-  </section>
-
-  <div class="band dark">
-  <section class="section wrap reveal" id="b2b" aria-labelledby="b2b-title" tabindex="-1">
-    <div class="b2b">
+  <section class="team dark" id="b2b" aria-labelledby="b2b-title" tabindex="-1">
+    <div class="wrap b2b">
       <div class="b2b-copy">
-        <div class="eyebrow">للفرق والشركات والأنشطة</div>
-        <h2 class="b2b-title" id="b2b-title">زيّنا <span class="volt">—</span><br>لبس واحد، روح واحدة.</h2>
-        <p>فريق كورة، شركة، خدمة، تخرّج أو إيفنت: لوجو واحد على كل القطع، بمقاسات مختلفة، وسعر خاص للكمية بنتفق عليه سوا.</p>
-        <ul>
-          <li>سعر خاص للكميات على واتساب</li>
-          <li>التطريز والرابر والفوم بسعر حسب التصميم</li>
-          <li>بنراجع معاك التصميم قبل الطباعة</li>
-        </ul>
+        <h2 class="section-title" id="b2b-title">لبس واحد لفريقك كله</h2>
+        <p>شركة، تيم، تخرّج أو إيفنت: لوجو واحد على كل القطع، بمقاسات مختلفة، وبنراجع معاك التصميم قبل الطباعة.</p>
       </div>
       <div class="calc">
-        <label for="b2b-range">عدد القطع</label>
+        <label for="b2b-range">محتاج كام قطعة؟</label>
         <div class="calc-qty num"><span id="b2b-qty">20</span> <small>قطعة</small></div>
-        <input type="range" id="b2b-range" min="1" max="200" value="20" aria-describedby="b2b-hint">
+        <input type="range" id="b2b-range" min="5" max="200" value="20" aria-describedby="b2b-hint">
         <div class="tiers" id="b2b-tiers"></div>
-        <div class="calc-out">
+        <div class="calc-out" id="b2b-out">
           <div><span>سعر القطعة</span><b class="num" id="b2b-unit">0</b></div>
           <div><span>الإجمالي</span><b class="num" id="b2b-total">0</b></div>
         </div>
-        <p class="note" id="b2b-hint">مثال: تيشرت عادي قطن خفيف، طبعة على الصدر A4.</p>
-        <button class="btn btn-volt btn-block" type="button" id="b2b-cta" style="margin-top:14px">اطلب عرض سعر</button>
+        <p class="note" id="b2b-hint"></p>
+        <button class="btn btn-volt btn-block" type="button" id="b2b-cta">اطلب عرض سعر</button>
       </div>
     </div>
   </section>
-  </div>
 
-  <div class="band story-band">
-  <section class="section wrap reveal" id="story" aria-labelledby="story-title">
-    <div class="story">
-      <div>
-        <div class="eyebrow">الحكاية</div>
-        <h2 class="story-big" id="story-title">مصر كلها<br><span class="volt">لابسة زيّها.</span></h2>
-        <p class="lead">بدأنا من البيت بمكنة طباعة وفكرة واحدة: اللبس المفروض يشبه صاحبه. كل قطعة بنطبعها خطوة ناحية مصنع مصري يلبّس كل واحد اللي في دماغه.</p>
+  <section class="section wrap" id="faq" aria-labelledby="faq-title" tabindex="-1">
+    <div class="faq-grid">
+      <div class="faq-side">
+        <h2 class="section-title" id="faq-title">قبل ما تطلب</h2>
+        <p class="muted">بدأنا زيّك من البيت بمكنة طباعة وفكرة واحدة: اللبس المفروض يشبه صاحبه.</p>
+        <a class="more-link" href="#contact">عندك سؤال تاني؟ كلّمنا</a>
       </div>
-      <div class="journey" id="journey">
-        <div class="journey-line" aria-hidden="true"><i></i></div>
-        <div class="stage-item now">
-          <span class="dot" aria-hidden="true"></span>
-          <h3>البيت <span class="now-tag">إحنا هنا</span></h3>
-          <p>ستور أونلاين وطباعة بالطلب لكل مصر.</p>
-        </div>
-        <div class="stage-item">
-          <span class="dot" aria-hidden="true"></span>
-          <h3>الاستوديو</h3>
-          <p>ورشة وفريق ومكن أكتر وطلبات أسرع.</p>
-        </div>
-        <div class="stage-item">
-          <span class="dot" aria-hidden="true"></span>
-          <h3>المصنع</h3>
-          <p>قص وخياطة وطباعة تحت سقف واحد.</p>
-        </div>
-        <div class="stage-item">
-          <span class="dot" aria-hidden="true"></span>
-          <h3>برّه مصر</h3>
-          <p>لبس مصري بيوصل للمنطقة كلها.</p>
-        </div>
+      <div class="faq">
+        <details>
+          <summary>بتشحنوا فين وبكام؟<i aria-hidden="true"></i></summary>
+          <div class="ans">بنشحن لكل محافظات مصر. سعر الشحن بيظهر لك حسب محافظتك في السلة قبل ما تأكد الطلب.</div>
+        </details>
+        <details>
+          <summary>الطلب بياخد قد إيه؟<i aria-hidden="true"></i></summary>
+          <div class="ans">بيختلف حسب نوع الطباعة والكمية. مدة التنفيذ بتوصلك على الواتساب مع تأكيد الطلب، وقبل ما تدفع أي حاجة.</div>
+        </details>
+        <details>
+          <summary>ليه فيه عربون على التصميمات الخاصة؟<i aria-hidden="true"></i></summary>
+          <div class="ans">القطعة اللي عليها اسمك أو تصميمك بتتعمل ليك انت بس ومينفعش تتباع لحد تاني. عشان كده بناخد عربون بقيمة تمن الطباعة + مصاريف الشحن، والباقي عند الاستلام. التصميمات الجاهزة كاش عند الاستلام عادي.</div>
+        </details>
+        <details>
+          <summary>أعرف مقاسي إزاي؟<i aria-hidden="true"></i></summary>
+          <div class="ans">افتح دليل المقاسات وقارن بهودي عندك بيقعد عليك حلو. <button type="button" class="link-btn" data-size-guide>افتح دليل المقاسات</button></div>
+        </details>
+        <details>
+          <summary>أحافظ على الطبعة إزاي؟<i aria-hidden="true"></i></summary>
+          <div class="ans">اغسل القطعة مقلوبة على مية فاترة، وماتكويش على الطبعة نفسها، وبلاش النشافة السخنة. كده الطبعة بتعيش معاك أطول.</div>
+        </details>
+        <details>
+          <summary>ينفع أستبدل أو أرجّع؟<i aria-hidden="true"></i></summary>
+          <div class="ans">لو فيه عيب في الطباعة أو المقاس غلط من عندنا بنصلّحه. القطع المعمولة باسمك أو تصميمك مابترجعش لأنها اتعملت مخصوص ليك.</div>
+        </details>
       </div>
-    </div>
-  </section>
-  </div>
-
-  <section class="section wrap reveal" id="faq" aria-labelledby="faq-title" tabindex="-1">
-    <div class="eyebrow">قبل ما تطلب</div>
-    <h2 class="section-title" id="faq-title">أسئلة بتتسأل كتير</h2>
-    <div class="faq">
-      <details>
-        <summary>بتشحنوا فين وبكام؟<i aria-hidden="true"></i></summary>
-        <div class="ans">بنشحن لكل محافظات مصر. سعر الشحن بيظهر لك حسب محافظتك في السلة قبل ما تأكد الطلب.</div>
-      </details>
-      <details>
-        <summary>الطلب بياخد قد إيه؟<i aria-hidden="true"></i></summary>
-        <div class="ans">بيختلف حسب نوع الطباعة والكمية. مدة التنفيذ بتوصلك على الواتساب مع تأكيد الطلب، وقبل ما تدفع أي حاجة.</div>
-      </details>
-      <details>
-        <summary>ليه فيه عربون على التصميمات الخاصة؟<i aria-hidden="true"></i></summary>
-        <div class="ans">القطعة اللي عليها اسمك أو تصميمك بتتعمل ليك انت بس ومينفعش تتباع لحد تاني. عشان كده بناخد عربون بقيمة تمن الطباعة + مصاريف الشحن، والباقي عند الاستلام. التصميمات الجاهزة كاش عند الاستلام عادي.</div>
-      </details>
-      <details>
-        <summary>أعرف مقاسي إزاي؟<i aria-hidden="true"></i></summary>
-        <div class="ans">افتح دليل المقاسات وقارن بتيشرت عندك بيقعد عليك حلو. <button type="button" class="link-btn" data-size-guide>افتح دليل المقاسات</button></div>
-      </details>
-      <details>
-        <summary>أحافظ على الطبعة إزاي؟<i aria-hidden="true"></i></summary>
-        <div class="ans">اغسل القطعة مقلوبة على مية فاترة، وماتكويش على الطبعة نفسها، وبلاش النشافة السخنة. كده الطبعة بتعيش معاك أطول.</div>
-      </details>
-      <details>
-        <summary>ينفع أستبدل أو أرجّع؟<i aria-hidden="true"></i></summary>
-        <div class="ans">لو فيه عيب في الطباعة أو المقاس غلط من عندنا بنصلّحه. القطع المعمولة باسمك أو تصميمك مابترجعش لأنها اتعملت مخصوص ليك.</div>
-      </details>
     </div>
   </section>
 </main>
@@ -305,8 +254,7 @@
 <main id="view-design" data-view="design" tabindex="-1" hidden>
   <div class="wrap dz">
     <div class="dz-head">
-      <div class="eyebrow">صمّم قطعتك</div>
-      <h1>اللي في دماغك، على جسمك.</h1>
+      <h1>صمّم هوديك</h1>
     </div>
     <div class="dz-preview">
       <div class="stage-box" id="dz-stage">
@@ -332,7 +280,7 @@
         </div>
         <div class="tabpanel" role="tabpanel" id="tp-upload" aria-labelledby="tab-upload" hidden>
           <label class="upload-drop" for="up-file">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#D6FF38" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
             <b>اختار صورة من جهازك</b>
             <span class="hint">PNG بخلفية شفافة بيطلع أحسن، لحد 8 ميجا. الصورة بتترفع لما تضيف القطعة للسلة، ومحدش غيرنا بيشوفها. ارفع بس صور ملكك أو معاك حق تطبعها.</span>
           </label>
@@ -340,6 +288,7 @@
           <p class="inline-note" id="up-status" aria-live="polite"></p>
         </div>
         <div class="tabpanel" role="tabpanel" id="tp-library" aria-labelledby="tab-library">
+          <div class="set-chips lib-sets" id="lib-sets" role="group" aria-label="نوع التصميم"></div>
           <div class="lib-grid" id="lib-grid"></div>
         </div>
         <div class="tabpanel" role="tabpanel" id="tp-text" aria-labelledby="tab-text" hidden>
@@ -414,15 +363,15 @@
       <a class="brand" href="#home" aria-label="زيّك — الرئيسية"><svg aria-hidden="true"><use href="#logo-mark"/></svg><span class="brand-name"><svg aria-hidden="true"><use href="#logo-name"/></svg></span></a>
       <p class="brand-line">ماتلبسش زي حد. <span class="volt">البس زيّك.</span></p>
       <p class="motto" lang="en" dir="ltr" data-no-i18n>Your outfit reflects you.</p>
-      <p class="muted">لبس وطباعة حسب الطلب، من البيت لكل مصر. أونلاين بس.</p>
-      <p class="muted" lang="en" dir="ltr" data-no-i18n style="font-size:12px">3D hoodie: &ldquo;HoodieBaseModel&rdquo; by <a href="https://sketchfab.com/3d-models/hoodiebasemodel-340b9e30d622464d8a27bd732ab8b75a" rel="noopener" target="_blank">Marashe</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.</p>
+      <p class="muted">هوديز وطباعة حسب الطلب. أونلاين، وبنشحن لكل مصر.</p>
+      <p class="muted" lang="en" dir="ltr" data-no-i18n style="font-size:12px">3D hoodie: &ldquo;HoodieBaseModel&rdquo; by <a href="https://sketchfab.com/3d-models/hoodiebasemodel-340b9e30d622464d8a27bd732ab8b75a" rel="noopener" target="_blank">Marashe</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>, modified.</p>
     </div>
     <div class="footer-cols">
       <div>
         <h3>تسوّق</h3>
         <a href="#store">المتجر</a>
-        <a href="#design">صمّم قطعتك</a>
-        <a href="#home" data-scroll="ready">تصميمات جاهزة</a>
+        <a href="#design">صمّم هوديك</a>
+        <a href="#home" data-scroll="ready">تصميمات زيّك</a>
         <a href="#home" data-scroll="b2b">للفرق والشركات</a>
       </div>
       <div>
@@ -439,10 +388,8 @@
         <a href="#contact">تواصل معانا</a>
       </div>
     </div>
-    <p class="notice">نسخة تجريبية: الأسعار أرقام تجريبية، وبنأكدها معاك على واتساب قبل أي دفع.</p>
     <div class="footer-bottom">
       <span>© زيّك 2026</span>
-      <a href="#admin">لوحة الأدمن</a>
     </div>
   </div>
 </footer>
@@ -498,31 +445,28 @@
 </div>
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<script src="vendor/three.min.js"></script>
-<script src="vendor/GLTFLoader.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous"></script>
-<script src="js/pure.js?v=9"></script>
-<script src="js/order-data.js?v=11"></script>
-<script src="js/designs.js?v=10"></script>
-<script src="js/designs-art.js?v=1"></script>
-<script src="js/core.js?v=12"></script>
-<script src="js/garment.js?v=10"></script>
-<script src="js/ui.js?v=10"></script>
-<script src="js/home.js?v=13"></script>
-<script src="js/pages.js?v=11"></script>
-<script src="js/store.js?v=101"></script>
-<script src="js/rail.js?v=102"></script>
-<script src="js/account.js?v=10"></script>
-<script src="js/designer.js?v=11"></script>
-<script src="js/cart.js?v=11"></script>
-<script src="js/admin.js?v=10"></script>
-<script src="js/admin-orders.js?v=10"></script>
-<script src="js/global.js?v=10"></script>
-<script src="js/garment3d.js?v=11"></script>
-<script src="js/garment-glb.js?v=4"></script>
-<script src="js/api.js?v=10"></script>
-<script src="js/remote.js?v=10"></script>
-<script src="js/season-xmas.js?v=10"></script>
-<script src="js/main.js?v=10"></script>
+<script src="js/pure.js?v=10"></script>
+<script src="js/order-data.js?v=12"></script>
+<script src="js/designs.js?v=11"></script>
+<script src="js/designs-art.js?v=2"></script>
+<script src="js/core.js?v=13"></script>
+<script src="js/garment.js?v=11"></script>
+<script src="js/ui.js?v=11"></script>
+<script src="js/home.js?v=14"></script>
+<script src="js/pages.js?v=12"></script>
+<script src="js/store.js?v=102"></script>
+<script src="js/rail.js?v=103"></script>
+<script src="js/account.js?v=11"></script>
+<script src="js/designer.js?v=12"></script>
+<script src="js/cart.js?v=12"></script>
+<script src="js/admin.js?v=11"></script>
+<script src="js/admin-orders.js?v=11"></script>
+<script src="js/global.js?v=11"></script>
+<script src="js/garment3d.js?v=12"></script>
+<script src="js/garment-glb.js?v=5"></script>
+<script src="js/api.js?v=11"></script>
+<script src="js/remote.js?v=11"></script>
+<script src="js/season-xmas.js?v=11"></script>
+<script src="js/main.js?v=11"></script>
 </body>
 </html>

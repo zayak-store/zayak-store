@@ -73,14 +73,15 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
 
   test('the home page shows database prices without errors', async () => {
     await open()
-    expect(await text('#cat-grid [data-cat="hoodie"] .price')).toContain(String(HOODIE_PRICE))
+    expect(await text('#cat-grid [data-cat="hoodie"] .price')).toContain(String(HOODIE_PRICE + 90)) // the least it can be ordered for: the piece and one A4 print
     expect(await page.run('document.querySelectorAll("#ready-grid .ready-card").length')).toBeGreaterThan(3)
     expect(page.errors).toEqual([])
   })
 
   test('a ready design is ordered with cash on delivery', async () => {
     await open('#store')
-    await page.click('[data-order-design="equal"]')
+    await page.click('[data-open-design="equal"]')
+    await page.click('[data-rail-edit]')
     await page.waitFor(`currentView === 'design'`)
     await addFromDesigner()
     await toCheckout()
@@ -98,15 +99,16 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     expect(page.errors).toEqual([])
   })
 
-  test('the menu opens the store, where a piece goes to the cart in one tap and is ordered', async () => {
+  test('the menu opens the store, where a design opens, takes a size and is ordered', async () => {
     await open()
     await page.click('.nav a[href="#store"]')
     await page.waitFor(`currentView === 'store' && document.querySelector('#store-grid .ready-card')`)
     await page.click('[data-set="youth"]')
     expect(await page.run('[...document.querySelectorAll("#store-grid .ready-card")].every(c => libById(c.dataset.design).set === "youth")')).toBe(true)
     await page.click('#store-grid [data-design="coffee"] [data-dot="olive"]')
-    await page.fill('#store-grid [data-design="coffee"] .quick-size', 'XL')
-    await page.click('#store-grid [data-quick-add="coffee"]')
+    await page.click('#store-grid [data-open-design="coffee"]')
+    await page.click('#sheet-body [data-rail-size="XL"]')
+    await page.click('#sheet-body [data-rail-add]')
     await page.waitFor('store.cart.length === 1')
     await toCheckout()
     await fillCheckout()
@@ -119,13 +121,58 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
 
   test('the store switches the piece and offers the ready-made clothes on WhatsApp', async () => {
     await open('#store')
-    await page.click('#view-store [data-piece="hoodie"]')
-    await page.waitFor(`document.querySelector('#store-grid .stage svg.garment')`)
-    await page.click('#store-grid [data-quick-add="rayek"]')
-    expect(await page.run('store.cart[0].config.productId')).toBe('hoodie')
+    await page.click('#view-store [data-piece="slim"]')
+    await page.click('#store-grid [data-open-design="rayek"]')
+    await page.click('#sheet-body [data-rail-add]')
+    expect(await page.run('store.cart[0].config.productId')).toBe('slim')
     const links = await page.run<string[]>('[...document.querySelectorAll(".clothes-card a")].map(a => decodeURIComponent(a.href))')
     expect(links).toHaveLength(3)
     expect(links[0]).toContain('الجاهز')
+  })
+
+  test('the quick view offers only the colours and sizes each fit comes in', async () => {
+    await open()
+    await page.click('#ready-grid [data-open-design="ar01"]')
+    const offered = () => page.run<{ colors: string[]; sizes: string[] }>(`({
+      colors: [...document.querySelectorAll('#sheet-body [data-rail-tint]')].map(b => b.dataset.railTint),
+      sizes: [...document.querySelectorAll('#sheet-body [data-rail-size]')].map(b => b.dataset.railSize) })`)
+    const own = (id: string) => page.run<unknown>(`({ colors: P('${id}').colors, sizes: P('${id}').sizes })`)
+    expect(await offered()).toEqual(await own('hoodie'))
+    await page.click('#sheet-body [data-rail-size="M"]')
+    await page.click('#sheet-body [data-rail-fit="slim"]')
+    expect(await offered()).toEqual(await own('slim'))
+    // the size guide opens over the piece and leads back to it
+    await page.click('[data-rail-guide]')
+    await page.click('#sheet-body [data-sg="hoodie"]')
+    await page.click('[data-rail-back]')
+    expect(await page.run('railPick.productId')).toBe('slim')
+    expect(await visible('#sheet-body [data-rail-add]')).toBe(true)
+    // slim has no M: the choice moves to a size that exists
+    expect(await page.run(`P('slim').sizes.includes(railPick.size)`)).toBe(true)
+    expect(page.errors).toEqual([])
+  })
+
+  test('only print types we do, or price per design, are offered', async () => {
+    await open('#design')
+    const offered = await page.run<string[]>(`[...document.querySelectorAll('[name="dz-method"]')].map(i => i.value)`)
+    expect(offered).toEqual(await page.run('cat().methods.filter(m => m.available || m.ask).map(m => m.id)'))
+    expect(offered).toContain('dtf')
+  })
+
+  test('the 3D library is fetched only when the designer opens', async () => {
+    await open()
+    const fetched = () => page.run<boolean>(`performance.getEntriesByType('resource').some(r => r.name.includes('three.min'))`)
+    expect(await fetched()).toBe(false)
+    await page.run(`location.hash = 'design'`)
+    await page.waitFor(`performance.getEntriesByType('resource').some(r => r.name.includes('three.min'))`, 'the 3D library')
+  })
+
+  test('the 3D hoodie takes over from the flat drawing, with a place for every print', async () => {
+    await open('#design')
+    await page.waitFor(`document.querySelector('#dz-stage.is-3d') && garment3d.glb`, 'the 3D model')
+    expect(await page.run('Object.keys(garment3d.zone).sort()')).toEqual(['back', 'front', 'sleeveL', 'sleeveR'])
+    expect(await page.run('garment3d.cloth.length')).toBeGreaterThan(1)   // the body and its pocket take the chosen colour
+    expect(page.errors).toEqual([])
   })
 
   test('every store and hero picture loads', async () => {
@@ -141,6 +188,7 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
 
   test('the hero hoodie changes to the chosen colour', async () => {
     await open()
+    expect(await page.run(`[...document.querySelectorAll('[data-hero-color]')].map(b => b.dataset.heroColor)`)).toEqual(await page.run(`P('hoodie').colors`))
     await page.click('[data-hero-color="olive"]')
     await page.waitFor(`document.querySelector('#hero-stage .layer:not(.off) img').getAttribute('src').includes('olive')`)
   })
@@ -257,7 +305,8 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
   test('a seasonal design can be ordered during the season', async () => {
     await open('', '?xmas=2026-12-25')
     expect(await visible('.xmas-banner')).toBe(true)
-    await page.click('[data-order-design="xmashat"]')
+    await page.click('.xmas-banner [data-gift="xmashat"]')
+    await page.click('[data-rail-edit]')
     await addFromDesigner()
     await toCheckout()
     await fillCheckout()
@@ -274,6 +323,21 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     await page.click('#co-submit')
     for (const field of ['name', 'phone', 'gov', 'address']) expect(await text(`#co-${field}-err`), field).not.toBe('')
     expect(backend.log.filter(l => l.includes('place_order'))).toEqual([])
+  })
+
+  test('when the database cannot be reached the order can still go by WhatsApp', async () => {
+    await open('#design')
+    await addFromDesigner()
+    await toCheckout()
+    await fillCheckout()
+    await page.run(`window.fetch = () => Promise.reject(new TypeError('no connection'))`)
+    await page.click('#co-submit')
+    await page.waitFor(`document.querySelector('#co-form-err a')`, 'the WhatsApp way out')
+    const href = await page.run<string>('decodeURIComponent(document.querySelector("#co-form-err a").href)')
+    expect(href).toContain('wa.me/')
+    expect(href).toContain('هودي')
+    expect(await page.run('store.cart.length')).toBe(1)
+    expect(await orders()).toHaveLength(0)
   })
 
   test('a price changed during checkout is shown before it is charged', async () => {

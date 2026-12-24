@@ -82,6 +82,8 @@ const ORDER_ERRORS = {
   bad_items: 'الطلب الواحد لحد 30 قطعة مختلفة.',
   too_many: 'فيه طلبات كتير ورا بعض. استنى شوية أو كلّمنا على واتساب.'
 };
+/** True when the database answered and said no; false when no answer came. */
+const orderRefusal = e => String((e && e.message) || '').split(':')[0] in ORDER_ERRORS;
 function orderErrorText(e) {
   const [code, detail] = String((e && e.message) || '').split(':');
   const text = ORDER_ERRORS[code];

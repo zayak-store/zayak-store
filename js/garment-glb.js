@@ -2,16 +2,45 @@
 /* =====================================================================
    REAL 3D HOODIE: a detailed hoodie model (GLB) instead of the inflated drawing.
    Model: "HoodieBaseModel" by Marashe (https://sketchfab.com/3d-models/hoodiebasemodel-340b9e30d622464d8a27bd732ab8b75a),
-   licence CC BY 4.0, reduced for the web with docs/models/prepare_sketchfab.py.
+   licence CC BY 4.0, recut to the shop's boxy hoodie, with its pocket and baked fold shade, by docs/models/shape_hoodie.py.
    The customer's print is drawn onto two invisible patches (chest + back) laid over the cloth.
    Falls back to the drawn 3D body if the model cannot load.
    ===================================================================== */
-const GLB_URL = 'assets/models/hoodie-sketchfab.glb?v=2';
+const GLB_URL = 'assets/models/hoodie.glb?v=1';
 const ZONE_TEX = 1024;
+const WEAVE = 0.9;           // how strongly the knit shows
+const FUZZ = 0.22;           // the light edge that brushed cotton catches
 let glbPromise = null;
 function loadHoodieModel() {
   if (!glbPromise) glbPromise = new Promise((res, rej) => new THREE.GLTFLoader().load(GLB_URL, g => res(g.scene), undefined, rej));
   return glbPromise;
+}
+
+/* A photo studio around the hoodie: a big soft light above and to one side, a weaker one opposite, a pale floor. */
+function studioLight(renderer) {
+  const room = new THREE.Scene();
+  const panel = (w, h, d, x, y, z, level) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(level, level, level), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); room.add(m);
+  };
+  panel(20, 20, 20, 0, 0, 0, 0.38);
+  panel(9, 0.2, 9, 0, 9, 3, 2.7);
+  panel(0.2, 10, 8, -9, 3, 5, 2.1);
+  panel(0.2, 9, 6, 9, 1, 3, 0.75);
+  panel(9, 6, 0.2, 0, 4, -9, 1.5);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const light = pmrem.fromScene(room, 0.06).texture;
+  pmrem.dispose();
+  room.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  return light;
+}
+/* Cotton: matte, no shine, and a soft light edge where the cloth turns away. */
+function cottonShader(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+    `float turned = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) );
+    outgoingLight -= ( reflectedLight.directSpecular + reflectedLight.indirectSpecular ) * 0.85;
+    outgoingLight += ( diffuseColor.rgb * 0.8 + 0.015 ) * pow( turned, 3.0 ) * ${FUZZ.toFixed(2)};
+    gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
 }
 
 class GarmentGLB extends Garment3D {
@@ -28,6 +57,7 @@ class GarmentGLB extends Garment3D {
   }
   mount(scene) {
     const root = scene.clone(true);
+    this.useStudio();
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
     const k = 4.2 / size.y;
@@ -38,18 +68,27 @@ class GarmentGLB extends Garment3D {
       if (o.name.indexOf('PrintZone') === 0) {
         const sd = { PrintZone: 'front', PrintZoneBack: 'back', PrintZoneSleeveL: 'sleeveL', PrintZoneSleeveR: 'sleeveR' }[o.name];
         if (!sd) return;
-        o.material = new THREE.MeshStandardMaterial({ map: this.zoneTex[sd], transparent: true, depthWrite: false, roughness: 0.82, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        o.material = new THREE.MeshStandardMaterial({ map: this.zoneTex[sd], transparent: true, depthWrite: false, roughness: 0.75, metalness: 0, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        o.material.onBeforeCompile = cottonShader;
         o.renderOrder = 2;
         this.zone[sd] = o;
-      } else if (o.name.indexOf('Cloth') === 0 || /rib|terry|knit/i.test(o.material && o.material.name)) {
-        o.material = o.material.clone();
-        o.material.roughness = 0.95; o.material.metalness = 0;
+      } else {
+        o.material = o.material.clone();   // the model carries the fold shade as vertex colours
+        o.material.roughness = 1; o.material.metalness = 0; o.material.map = null;
+        o.material.normalScale.set(WEAVE, WEAVE);
+        o.material.onBeforeCompile = cottonShader;
         (this.cloth = this.cloth || []).push(o);
       }
     });
     this.group.remove(this.mesh.front, this.mesh.back);
     this.group.add(root);
     this.glb = true;
+  }
+  /* The model is lit by the studio alone, plus one soft lamp that gives the folds a direction. */
+  useStudio() {
+    this.scene.children.filter(o => o.isLight).forEach(o => this.scene.remove(o));
+    this.scene.environment = studioLight(this.renderer);
+    const lamp = new THREE.DirectionalLight(0xffffff, 0.6); lamp.position.set(-3, 5, 4); this.scene.add(lamp);
   }
   tint(look) {
     const col = C(look.colorId) || cat().colors[0];

@@ -200,7 +200,7 @@ function webglOk() {
 function shadowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  gr.addColorStop(0, 'rgba(0,0,0,.26)'); gr.addColorStop(0.45, 'rgba(0,0,0,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
@@ -231,7 +231,7 @@ class Garment3D {
     const mat = sd => new THREE.MeshStandardMaterial({ map: this.tex[sd], alphaTest: 0.5, roughness: 0.88, metalness: 0 });
     this.mesh = { front: new THREE.Mesh(undefined, mat('front')), back: new THREE.Mesh(undefined, mat('back')) };
     this.group.add(this.mesh.front, this.mesh.back);
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.1), new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false }));
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.5), new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = -2.32; this.scene.add(sh);
     this.yaw = 0; this.targetYaw = 0; this.pitch = 0; this.targetPitch = 0; this.vel = 0;
     this.pop = 1; this.visible = true; this.raf = 0; this.t0 = performance.now();
@@ -249,8 +249,8 @@ class Garment3D {
     this.camera.aspect = aspect;
     // keep the whole garment (≈4 wide × 4.4 tall) in frame at any aspect
     const halfTan = Math.tan(THREE.MathUtils.degToRad(14));
-    const dist = Math.max(5.7 / (2 * halfTan), 5.2 / (2 * halfTan * aspect));
-    this.camera.position.set(0, 0.05, dist);
+    const dist = Math.max(5.5 / (2 * halfTan), 4.8 / (2 * halfTan * aspect));
+    this.camera.position.set(0, -0.14, dist);
     this.camera.updateProjectionMatrix();
     this.kick();
   }
@@ -372,6 +372,19 @@ function dzLook() {
   return { productId: dz.productId, colorId: dz.colorId, design: dz.design, placements: dz.placements, printSize: dz.printSize, scale: dz.scale, pos: dz.pos, rot: dz.rot, effect: dz.methodId };
 }
 let dragRaf = 0;
+/* The 3D library and model are heavy, so they are fetched the first time the designer opens. */
+let loading3d = null;
+const addScript = src => new Promise((resolve, reject) => {
+  const s = document.createElement('script');
+  s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('could not load ' + src));
+  document.head.appendChild(s);
+});
+function load3d() {
+  if (loading3d || !webglOk()) return;
+  loading3d = addScript('vendor/three.min.js?v=1').then(() => addScript('vendor/GLTFLoader.js?v=1'))
+    .then(() => { init3dDesigner(); if (currentView === 'design') renderPreview(); })
+    .catch(e => console.warn('3D preview unavailable, the flat one stays', e));
+}
 function init3dDesigner() {
   if (!window.THREE || !webglOk()) return; // flat SVG preview stays
   const stage = $('#dz-stage');
@@ -409,7 +422,9 @@ function init3dDesigner() {
         $$('[data-view-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.viewSide === side)));
       }
     });
-    stage.classList.add('is-3d');
+    // the flat preview stays until the model is there to replace it
+    host.style.visibility = 'hidden';
+    Promise.resolve(garment3d.model).then(() => { host.style.visibility = ''; stage.classList.add('is-3d'); });
     $('#dz-stage').setAttribute('tabindex', '0');
     $('#dz-stage').setAttribute('aria-label', 'معاينة القطعة 3D. الأسهم بتحرّك التصميم.');
   } catch (e) { garment3d = null; host.remove(); }

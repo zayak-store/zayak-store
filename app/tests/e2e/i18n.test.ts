@@ -23,7 +23,7 @@ const SCAN = `(() => {
 })()`
 /** Visible blocks wider than the screen, outside the strips that scroll or slide on purpose. */
 const TOO_WIDE = `[...document.querySelectorAll('main:not([hidden]) *, header *')]
-  .filter(e => e.getClientRects().length && !(e instanceof SVGElement) && !e.closest('.marquee, .rail, .rail-track, .table-wrap, .fx-list, .xmas-garland, .hero-stage, [class*="scroll"]'))
+  .filter(e => e.getClientRects().length && !(e instanceof SVGElement) && !e.closest('.cloth-grid, .set-chips, .rail, .rail-track, .table-wrap, .fx-list, .xmas-garland, .hero-stage, [class*="scroll"]'))
   .filter(e => { const r = e.getBoundingClientRect(); return r.width > innerWidth + 1 })
   .map(e => e.tagName.toLowerCase() + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().width))`
 const pause = (ms = 150) => page.run(`new Promise(done => setTimeout(done, ${ms}))`)
@@ -57,6 +57,10 @@ describe.skipIf(!browserPath)('the store in English', { timeout: 90_000 }, () =>
     await scan('home')
     await page.click('[data-size-guide]')
     await scan('sizes')
+    await page.click('#sheet-close')
+    await page.click('#ready-grid [data-open-design]')
+    await page.click('[data-rail-fit="slim"]')
+    await scan('quick view')
     await page.click('#sheet-close')
     for (const id of await page.run<string[]>(`[...document.querySelectorAll('#fx-list [data-fx]')].map(b => b.dataset.fx)`)) {
       await page.click(`#fx-list [data-fx="${id}"]`)
@@ -113,7 +117,7 @@ describe.skipIf(!browserPath)('the store in English', { timeout: 90_000 }, () =>
   test('there is no snow button when motion is reduced', async () => {
     await page.goto(`${SITE}/?xmas=2026-12-10&lang=ar`)
     await page.waitFor(`document.querySelector('.xmas-banner')`, 'the season')
-    expect(await page.run(`document.querySelector('.snow-btn').hidden`)).toBe(true)
+    expect(await page.run(`document.querySelector('.xmas-snow-btn').hidden`)).toBe(true)
     expect(page.errors).toEqual([])
   })
 })

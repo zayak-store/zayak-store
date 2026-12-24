@@ -72,19 +72,21 @@ function renderDesign() {
   renderDesignTabs();
   renderPreview();
   renderPrice();
+  load3d(); // garment3d.js: only people who open the designer download the 3D model
 }
 
 function renderProductStep() {
   const c = cat();
-  const html = c.products.map(p => {
+  const soon = c.products.filter(p => !productOk(p.id) && p.soon).map(p => p.name);
+  const html = c.products.filter(p => !p.soon || productOk(p.id)).map(p => {
     const ok = productOk(p.id);
-    const pr = computePrice({ productId: p.id, fabricId: p.fabrics[0], methodId: 'dtf', placements: [], printSize: 'A4', qty: 1 }, c, store.offers);
+    const pr = startPrice(p.id);
     const own = p.colors.indexOf(dz.colorId) !== -1 ? dz.colorId : p.colors[0];
-    const mini = renderGarment({ productId: p.id, colorId: own, side: 'front', cls: 'mini' });
+    const mini = READY_PIECES.indexOf(p.id) !== -1 ? photoHoodie(own, null) : renderGarment({ productId: p.id, colorId: own, side: 'front', cls: 'mini' });
     return `<div class="prod"><input type="radio" name="dz-product" id="dzp-${p.id}" value="${p.id}"${p.id === dz.productId ? ' checked' : ''}${ok ? '' : ' disabled'}>
-      <label for="dzp-${p.id}">${mini}<b>${esc(p.name)}</b><span class="price num" style="font-size:14px">${ok ? 'من ' + priceHtml(pr) : (p.soon ? 'قريبًا' : 'غير متاح')}</span></label></div>`;
+      <label for="dzp-${p.id}">${mini}<b>${esc(p.name)}</b><span class="price num" style="font-size:14px">${ok ? 'من ' + priceHtml(pr) : 'غير متاح'}</span></label></div>`;
   }).join('');
-  $('#opt-product').innerHTML = `<fieldset class="prod-grid"><legend class="visually-hidden">نوع القطعة</legend>${html}</fieldset>`;
+  $('#opt-product').innerHTML = `<fieldset class="prod-grid"><legend class="visually-hidden">نوع القطعة</legend>${html}</fieldset>${soon.length ? `<p class="cat-soon"><b>قريبًا</b> ${soon.map(n => `<span>${esc(n)}</span>`).join('')}</p>` : ''}`;
 }
 
 function renderVariantStep() {
@@ -117,7 +119,7 @@ function renderVariantStep() {
 
 function renderPrintStep() {
   const c = cat(), ctx = methodCtx();
-  const methods = c.methods.map(m => {
+  const methods = offeredMethods().map(m => {
     const why = methodBlockReason(m, ctx, c);
     return `<div class="method"><input type="radio" name="dz-method" id="dzm-${m.id}" value="${m.id}"${m.id === dz.methodId ? ' checked' : ''}${why ? ' disabled' : ''}>
       <label for="dzm-${m.id}"><b dir="auto">${esc(m.name)}</b>${m.available ? `<span class="num">${fmt(m.price)} <small class="muted">A4</small></span>` : '<span></span>'}
@@ -166,6 +168,7 @@ function stockProblem() {
   return '';
 }
 
+let libSet = 'all';   // the library filter
 function renderDesignTabs() {
   $$('#view-design [role=tab]').forEach(t => {
     const on = t.id === 'tab-' + dz.tab;
@@ -173,9 +176,11 @@ function renderDesignTabs() {
     t.tabIndex = on ? 0 : -1;
     $('#' + t.getAttribute('aria-controls')).hidden = !on;
   });
-  const lib = libShown().map(d => {
+  const sets = DESIGN_SETS.filter(s => s.id === 'all' || libShown().some(d => designSet(d) === s.id));
+  $('#lib-sets').innerHTML = sets.map(s => `<button type="button" data-lib-set="${s.id}" aria-pressed="${s.id === libSet}">${esc(s.name)}</button>`).join('');
+  const lib = libShown().filter(d => libSet === 'all' || designSet(d) === libSet).map(d => {
     const on = dz.design && dz.design.kind === 'library' && dz.design.id === d.id;
-    return `<button type="button" class="lib-item" data-lib="${d.id}" aria-pressed="${on}" aria-label="${esc(d.name)}"><svg viewBox="0 0 400 400" aria-hidden="true">${d.svg('#FFFFFF', '#D6FF38')}</svg></button>`;
+    return `<button type="button" class="lib-item" data-lib="${d.id}" aria-pressed="${on}" aria-label="${esc(d.name)}">${artTag(d, printInk(false), 'lib-art')}</button>`;
   }).join('');
   $('#lib-grid').innerHTML = lib;
   $('#txt-fonts').innerHTML = '<legend class="field-label" style="margin-bottom:8px">الخط</legend>' + TEXT_FONTS.map(f =>
@@ -626,6 +631,13 @@ function bindDesign() {
     });
   });
   $('#lib-grid').addEventListener('click', e => { const b = e.target.closest('[data-lib]'); if (b) setDesign({ kind: 'library', id: b.dataset.lib }); });
+  $('#lib-sets').addEventListener('click', e => {
+    const b = e.target.closest('[data-lib-set]');
+    if (!b) return;
+    libSet = b.dataset.libSet;
+    renderDesignTabs();
+    $(`[data-lib-set="${libSet}"]`).focus();
+  });
   $('#txt-input').addEventListener('input', e => { dz.text.text = e.target.value; applyTextDesign(); });
   $('#up-file').addEventListener('change', onUpload);
   $('#ai-btn').addEventListener('click', onAiGenerate);

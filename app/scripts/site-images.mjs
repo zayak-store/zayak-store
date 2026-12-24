@@ -1,6 +1,7 @@
 // Builds the web images the live site uses, in ../assets. Originals are never modified.
 //   hoodie/<color>.webp  one studio photo cut out and tinted to each catalog colour
 //   ready/<name>.webp    real photos of the ready-made pieces
+//   look/<name>.webp     campaign photos for the home page
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
@@ -150,9 +151,17 @@ if (existsSync(fxFolder)) {
     process.stdout.write(`fx ${id}: add '${id}' to FX_PHOTOS in js/home.js\n`)
   }
 }
-/* ---------- our mark on its own, to attach to image prompts ---------- */
-const mark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="1600" height="1600">' +
-  '<rect x="16" y="22" width="88" height="20" fill="#0B0B0C"/><rect x="16" y="78" width="88" height="20" fill="#0B0B0C"/>' +
-  '<polygon points="76,42 104,42 44,78 16,78" fill="#D6FF38" stroke="#0B0B0C" stroke-width="3" stroke-linejoin="round"/></svg>'
-await sharp(Buffer.from(mark)).png().toFile(fileURLToPath(new URL('../../docs/zayak-mark.png', import.meta.url)))
+/* ---------- campaign photos: photos/ads/gemini/<file> -> look/<name>.webp and a phone size ----------
+   Only colours we really sell. The charcoal and navy shots stay out: those colours are not stocked. */
+const LOOK = {
+  'maroon-model': 'zgqghezgqghezgqg', 'maroon-studio': 'xs743axs743axs74', 'black-hanger': '2enz9u2enz9u2enz',
+  fabric: '3h9i9i3h9i9i3h9i', fleece: 'bkvev2bkvev2bkve', cuff: 'xqeg2jxqeg2jxqeg',
+}
+const PHONE_WIDTH = 560
+mkdirSync(out('look'), { recursive: true })
+for (const [name, file] of Object.entries(LOOK)) {
+  const source = fileURLToPath(new URL(`../../photos/ads/gemini/Gemini_Generated_Image_${file}.jpg`, import.meta.url))
+  await sharp(source).webp({ quality: 80 }).toFile(out(`look/${name}.webp`))
+  await sharp(source).resize({ width: PHONE_WIDTH }).webp({ quality: 76 }).toFile(out(`look/${name}-s.webp`))
+}
 process.stdout.write(`box ${JSON.stringify(box)}; ${colors.length} colours, ${Object.keys(ready).length} photos\n`)

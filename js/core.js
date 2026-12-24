@@ -64,14 +64,16 @@ const productOk = p => { const pr = P(p); return !!pr && pr.available && pr.fabr
 /* Christmas artwork colours and shapes (the season module reuses the hat on the logo). */
 const XMAS = { red: '#E5383B', pine: '#1F7A4D', gold: '#F4C430', snow: '#FFFFFF' };
 const hatShape = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M8 70 C20 30 52 4 82 10 C104 14 112 34 112 54 C100 40 90 36 82 40 C86 52 88 62 88 70 Z" fill="${XMAS.red}"/><rect x="0" y="64" width="98" height="22" rx="11" fill="${XMAS.snow}"/><circle cx="112" cy="58" r="13" fill="${XMAS.snow}"/></g>`;
+/* The brand mark: three quarters in one colour, the turned one in another. */
+const brandMark = (x, y, s, main, odd) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M78 0A78 78 0 0 0 0 78H78ZM168 0A78 78 0 0 0 90 78H168ZM78 90A78 78 0 0 0 0 168H78Z" fill="${main}"/><path d="M90 168A78 78 0 0 0 168 90H90Z" fill="${odd}"/></g>`;
 const flake = (p, a) => {
   let arms = '';
   for (let i = 0; i < 6; i++) arms += `<g transform="rotate(${i * 60} 200 200)"><path d="M200 200V48M200 96l-34-30M200 96l34-30M200 138l-24-22M200 138l24-22" fill="none" stroke="${p}" stroke-width="12" stroke-linecap="round"/></g>`;
-  return arms + `<circle cx="200" cy="200" r="52" fill="${a}"/><path d="M176 178h48v12l-30 24h30v14h-48v-12l30-24h-30z" fill="#0B0B0C"/>`;
+  return arms + `<circle cx="200" cy="200" r="52" fill="${a}"/>` + brandMark(168, 168, 0.381, '#0B0B0C', '#0B0B0C');
 };
 const LIB = [
   // the brand mark: three quarters in the print colour, the turned one in the accent
-  { id: 'equal', name: 'المختلف', ready: true, svg: (p, a) => `<g transform="translate(60 60) scale(1.6667)"><path d="M78 0A78 78 0 0 0 0 78H78ZM168 0A78 78 0 0 0 90 78H168ZM78 90A78 78 0 0 0 0 168H78Z" fill="${p}"/><path d="M90 168A78 78 0 0 0 168 90H90Z" fill="${a}"/></g>` },
+  { id: 'equal', name: 'المختلف', ready: true, svg: (p, a) => `${brandMark(60, 60, 1.6667, p, a)}` },
   { id: 'sun', name: 'شمس الضهر', ready: true, svg: (p, a) => {
       let r = '';
       for (let i = 0; i < 16; i++) r += `<rect x="193" y="28" width="14" height="74" rx="7" fill="${p}" transform="rotate(${i * 22.5} 200 200)"/>`;
@@ -94,7 +96,7 @@ const LIB = [
   { id: 'baladi', name: 'بلدي', ready: false, svg: (p, a) => `<rect x="40" y="150" width="320" height="100" fill="${a}"/><text x="200" y="198" text-anchor="middle" dominant-baseline="central" font-family="Alexandria, sans-serif" font-weight="900" font-size="120" fill="${p}" stroke="${p}" stroke-width="2">بلدي</text>` },
   /* Seasonal: stay here all year so old orders still draw; offered only while their season is on. */
   { id: 'xmasflake', name: 'ندفة زيّك', ready: true, season: 'xmas', svg: flake },
-  { id: 'xmashat', name: 'زيّك بابا نويل', ready: true, season: 'xmas', svg: (p, a) => `${hatShape(132, 20, 1.35)}<rect x="96" y="150" width="208" height="46" fill="${p}"/><rect x="96" y="270" width="208" height="46" fill="${p}"/><polygon points="238,196 304,196 162,270 96,270" fill="${a}"/>` },
+  { id: 'xmashat', name: 'زيّك بابا نويل', ready: true, season: 'xmas', svg: (p, a) => `${hatShape(132, 20, 1.35)}${brandMark(96, 150, 1.238, p, a)}` },
   { id: 'xmastree', name: 'شجرة زيّك', ready: true, season: 'xmas', svg: p => `<path d="M200 66 L262 150 H232 L292 232 H252 L318 322 H82 L148 232 H108 L168 150 H138 Z" fill="${XMAS.pine}" stroke="${p}" stroke-width="8" stroke-linejoin="round"/><rect x="178" y="322" width="44" height="44" fill="${p}"/><path d="M200 22l12 24 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4z" fill="${XMAS.gold}"/><g fill="${XMAS.red}"><circle cx="176" cy="188" r="12"/><circle cx="232" cy="262" r="12"/><circle cx="150" cy="288" r="12"/></g><g fill="${XMAS.gold}"><circle cx="222" cy="140" r="9"/><circle cx="172" cy="252" r="9"/><circle cx="262" cy="298" r="9"/></g>` },
   { id: 'xmasgreet', name: 'كل سنة وانت طيب', ready: true, season: 'xmas', svg: (p, a) => `${hatShape(150, 14, 0.95)}<text x="200" y="196" text-anchor="middle" direction="rtl" font-family="Alexandria, Tahoma, sans-serif" font-weight="900" font-size="66" fill="${p}">كل سنة</text><text x="200" y="278" text-anchor="middle" direction="rtl" font-family="Alexandria, Tahoma, sans-serif" font-weight="900" font-size="66" fill="${a}">وانت طيب</text><rect x="110" y="316" width="180" height="12" rx="6" fill="${XMAS.red}"/>` },
   ...YOUTH_DESIGNS, // designs.js

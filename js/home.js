@@ -2,15 +2,15 @@
 /* =====================================================================
    HOME
    ===================================================================== */
-/* The hero is the photographed hoodie (store.js), turning through colours and designs. */
+/* "Try it" stage: the photographed hoodie (store.js), turning through colours and designs.
+   Only colours the regular hoodie really comes in. */
 const HERO_FRAMES = [
-  { c: 'black', d: 'rayek' },
-  { c: 'offwhite', d: 'coffee' },
-  { c: 'olive', d: 'cairo' },
-  { c: 'burgundy', d: 'sahran' },
-  { c: 'beige', d: 'mazagy' },
-  { c: 'petrol', d: 'cat' },
-  { c: 'black', d: 'art01' }
+  { c: 'black', d: 'ar01' },
+  { c: 'burgundy', d: 'art01' },
+  { c: 'offwhite', d: 'en01' },
+  { c: 'olive', d: 'rayek' },
+  { c: 'black', d: 'art08' },
+  { c: 'burgundy', d: 'g04' }
 ];
 let heroIdx = 0, heroTimer = null, heroOnScreen = true, heroInView = true;
 let heroPaused = false, heroColor = null, heroResumeT = null; // set when the visitor picks a colour
@@ -21,22 +21,28 @@ function heroInit() {
   $('#hero-a').innerHTML = heroFrameSvg(HERO_FRAMES[0]);
   $('#hero-tag').textContent = heroTagText(HERO_FRAMES[0]);
   renderHeroSwatches();
-  PHOTO_COLORS.forEach(id => { new Image().src = hoodiePhoto(id); }); // no blank frame when the colour changes
   if (reduceMotion) { $('#hero-stage').classList.add('idle'); return; } // static garment, no cycling
   const stage = $('#hero-stage');
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(es => { heroInView = es[0].isIntersecting; heroSync(); }, { threshold: 0.1 }).observe(stage);
+    heroInView = false;
+    let warmed = false;
+    new IntersectionObserver(es => {
+      heroInView = es[0].isIntersecting;
+      // no blank frame when the colour changes; fetched only once the stage is seen
+      if (heroInView && !warmed) { warmed = true; colorsOfProduct('hoodie').forEach(c => { new Image().src = hoodiePhoto(c.id); }); }
+      heroSync();
+    }, { threshold: 0.1 }).observe(stage);
   }
   document.addEventListener('visibilitychange', heroSync);
   heroSync();
 }
-function heroSetVisible(onHome) { heroOnScreen = onHome; heroSync(); marqueeSync(); }
+function heroSetVisible(onHome) { heroOnScreen = onHome; heroSync(); }
 function heroSync() {
   const visible = !reduceMotion && heroOnScreen && heroInView && !document.hidden;
   const run = visible && !heroPaused;
   if (run && !heroTimer) heroTimer = setInterval(heroStep, 3000);
   if (!run && heroTimer) { clearInterval(heroTimer); heroTimer = null; }
-  $('#hero-stage').classList.toggle('idle', !visible); // floating chips stop when nobody sees them
+  $('#hero-stage').classList.toggle('idle', !visible); // the turning stops when nobody sees it
 }
 /* Two stacked layers: render next frame into the hidden one, then swap classes (opacity+transform crossfade). */
 function heroStep() {
@@ -55,7 +61,7 @@ function heroStep() {
 }
 /* Colour dots under the hero: recolour the garment on the spot, pause the cycle for a few seconds. */
 function renderHeroSwatches() {
-  $('#hero-swatches').innerHTML = '<span class="lbl">جرّب لون:</span>' + cat().colors.map(c =>
+  $('#hero-swatches').innerHTML = colorsOfProduct('hoodie').map(c =>
     `<button type="button" class="hs" data-hero-color="${c.id}" aria-label="${esc(c.name)}" aria-pressed="false"><i style="background:${c.hex}"></i></button>`).join('');
   markHeroSwatches();
 }
@@ -74,53 +80,43 @@ function heroPick(colorId) {
 }
 function heroHeadlineEntrance() {
   if (reduceMotion) return;
-  const words = $$('.hero h1 .w');
+  const words = $$('.cover h1 .w');
   // Words are visible at rest; we only animate FROM an offset state.
-  if (window.gsap) {
-    window.gsap.from(words, { yPercent: 45, opacity: 0, duration: 0.55, stagger: 0.08, ease: 'power3.out', immediateRender: true });
-  } else if (words[0] && words[0].animate) {
+  if (words[0] && words[0].animate) {
     words.forEach((w, i) => w.animate([{ transform: 'translateY(45%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 550, delay: i * 80, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }));
   }
 }
 
-const MARQUEE_ITEMS = ['DTF', 'رابر', 'فينيل', 'فوم', 'سبليميشن', 'سكرين', 'تطريز', 'UV DTF'];
-let marqueeInView = true;
-function marqueeInit() {
-  const items = MARQUEE_ITEMS.map(t => `<span class="marquee-item" dir="auto">${esc(t)}</span>`).join('');
-  const dups = MARQUEE_ITEMS.map(t => `<span class="marquee-item dup" dir="auto">${esc(t)}</span>`).join('');
-  $('#marquee-track').innerHTML = items + dups; // duplicated once so translateX(-50%) loops seamlessly
-  if ('IntersectionObserver' in window) new IntersectionObserver(es => { marqueeInView = es[0].isIntersecting; marqueeSync(); }).observe($('#marquee'));
-  document.addEventListener('visibilitychange', marqueeSync);
-}
-function marqueeSync() { $('#marquee').classList.toggle('paused', !(marqueeInView && heroOnScreen && !document.hidden)); }
-
-function revealInit() {
-  if (reduceMotion || !('IntersectionObserver' in window)) return;
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
-  $$('.reveal').forEach(el => io.observe(el));
-}
 
 function priceHtml(pr) {
   if (!pr) return '';
   return pr.offerPct ? `${fmt(pr.unit)}<s>${fmt(pr.unitBeforeOffer)}</s>` : fmt(pr.unit);
 }
-/* ---------- categories ("اختار قطعتك") ---------- */
-const CAT_LOOK = { hoodie: ['olive', 'sun'], slim: ['petrol', 'mood'] };
+/* ---------- the two fits ("قصّتين"), and what is coming ---------- */
+const CAT_LOOK = { hoodie: ['burgundy', 'ar01'], slim: ['petrol', 'en10'] };
+const FIT_TEXT = { hoodie: 'واسع ومريح، كتف نازل.', slim: 'أضيق على الجسم. الصورة للون بس، والقصّة أضيق من كده.' };
+/* The least a piece can really be ordered for: with one A4 print on the chest. */
+const startPrice = productId => computePrice(quickConfig(productId, P(productId).colors[0], 'L'), cat(), store.offers);
 function renderCats() {
   const c = cat();
-  $('#cat-grid').innerHTML = c.products.map(p => {
-    const ok = productOk(p.id);
-    const look = CAT_LOOK[p.id] || ['black', 'equal'];
-    const pr = computePrice({ productId: p.id, fabricId: p.fabrics[0], methodId: 'dtf', placements: [], printSize: 'A4', qty: 1 }, c, store.offers);
-    const fabrics = p.fabrics.map(F).filter(Boolean).map(f => f.name).join('، ');
-    return `<button type="button" class="cat-card" data-cat="${p.id}"${ok ? '' : ' disabled'} aria-label="${esc(p.name)}${ok ? '، صمّمه دلوقتي' : '، غير متاح'}">
-      <span class="stage">${renderGarment({ productId: p.id, colorId: look[0], side: 'front', design: { kind: 'library', id: look[1] }, placements: ['chest'], printSize: 'A5', scale: 1, fx: 0.5, fy: 0.2 })}</span>
-      <b>${esc(p.name)}</b>
-      <span class="price num">${ok ? 'من ' + priceHtml(pr) : 'غير متاح دلوقتي'}</span>
-      <span class="sub">${esc(fabrics)}</span>
-      <span class="go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+  $('#cat-grid').innerHTML = c.products.filter(p => productOk(p.id)).map(p => {
+    const look = CAT_LOOK[p.id] || [p.colors[0], 'equal'];
+    const pr = startPrice(p.id);
+    const dots = colorsOfProduct(p.id).map(x => `<i style="background:${x.hex}"></i>`).join('');
+    return `<button type="button" class="cat-card" data-cat="${p.id}" aria-label="${esc(p.name)}، صمّمه دلوقتي">
+      <span class="stage">${photoHoodie(look[0], look[1])}</span>
+      <span class="cat-info"><b>${esc(p.name)}</b>
+        ${FIT_TEXT[p.id] ? `<span class="sub">${FIT_TEXT[p.id]}</span>` : ''}
+        <span class="price num">من ${priceHtml(pr)}</span>
+        <span class="cat-facts"><span class="cat-dots" aria-hidden="true">${dots}</span><span class="num" dir="ltr">${p.sizes.map(esc).join(' ')}</span></span>
+      </span>
     </button>`;
   }).join('');
+  const soon = c.products.filter(p => !productOk(p.id) && p.soon).map(p => p.name);
+  $('#cat-soon').hidden = !soon.length;
+  $('#cat-soon').innerHTML = soon.length ? '<b>قريبًا</b> ' + soon.map(n => `<span>${esc(n)}</span>`).join('') : '';
+  const from = c.products.filter(p => productOk(p.id)).map(p => startPrice(p.id).unit);
+  $('#cover-price').textContent = from.length ? 'هودي بتصميمك من ' + fmt(Math.min.apply(null, from)) : '';
 }
 
 /* ---------- print effects close-up ---------- */
@@ -164,10 +160,11 @@ function fxPicture(m) {
   if (FX_PHOTOS.indexOf(m.id) === -1) return fxSwatchSvg(m.id);
   return `<figure class="fx-photo"><img src="assets/fx/${m.id}.webp?v=${IMAGE_VERSION}" alt="شكل طباعة ${esc(m.name)} على القماش" loading="lazy"><figcaption>صورة توضيحية</figcaption></figure>`;
 }
-let fxCurrent = 'foam';
+let fxCurrent = 'dtf';
+/* Methods we do today, and the ones priced per design. The rest are not shown. */
+const offeredMethods = () => cat().methods.filter(m => m.available || m.ask);
 function renderFx(animate) {
-  const c = cat();
-  const list = c.methods;
+  const list = offeredMethods();
   if (!list.some(m => m.id === fxCurrent)) fxCurrent = list[0] ? list[0].id : null;
   $('#fx-list').innerHTML = list.map(m => `<button type="button" role="tab" id="fxt-${m.id}" data-fx="${m.id}" aria-selected="${m.id === fxCurrent}" tabindex="${m.id === fxCurrent ? 0 : -1}" aria-controls="fx-panel" dir="auto">${esc(m.name)}</button>`).join('');
   const m = M(fxCurrent);
@@ -183,9 +180,11 @@ function renderFx(animate) {
         <div><dt>إحساسها</dt><dd>${esc(info.feel)}</dd></div>
         <div><dt>تنفع لـ</dt><dd>${esc(info.best)}</dd></div>
         <div><dt>الكمية</dt><dd>${esc(info.min)}</dd></div>
-        <div><dt>السعر</dt><dd class="num">${m.available ? '+' + fmt(m.price) + ' للطبعة A4' : 'مش متاحة دلوقتي'}</dd></div>
+        <div><dt>السعر</dt><dd class="num">${m.available ? '+' + fmt(m.price) + ' للطبعة A4' : 'حسب التصميم'}</dd></div>
       </dl>
-      <button class="btn btn-volt" type="button" data-fx-try="${m.id}"${m.available ? '' : ' disabled'}>جرّب ${esc(m.name)} في المصمم</button>
+      ${m.available
+        ? `<button class="btn btn-volt" type="button" data-fx-try="${m.id}">جرّب ${esc(m.name)} في المصمم</button>`
+        : `<a class="btn btn-volt" href="${esc(whatsappLink('أهلاً زيّك، عايز أعرف سعر طباعة ' + m.name + ' على تصميمي.'))}" target="_blank" rel="noopener">اسأل على واتساب</a>`}
     </div>`;
 }
 function onFxKey(e) {
@@ -273,19 +272,13 @@ function closeSheet() {
 }
 function openSizeGuide(pid) { openSheet('دليل المقاسات', sizeGuideHtml(pid || (currentView === 'design' ? dz.productId : 'hoodie'))); }
 
-/* ---------- scroll effects: reading progress + journey line (one rAF per frame at most) ---------- */
+/* ---------- reading progress (one rAF per frame at most) ---------- */
 let scrollRaf = 0;
 function onScroll() { if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollFx); }
 function updateScrollFx() {
   scrollRaf = 0;
   const h = document.documentElement.scrollHeight - innerHeight;
   $('#progress').style.transform = 'scaleX(' + (h > 0 ? Math.min(1, Math.max(0, scrollY / h)) : 0).toFixed(4) + ')';
-  if (currentView !== 'home') return;
-  const j = $('#journey'), r = j.getBoundingClientRect();
-  if (r.bottom < 0 || r.top > innerHeight) return;
-  const p = clamp((innerHeight * 0.9 - r.top) / (r.height + innerHeight * 0.4), 0.12, 1);
-  j.style.setProperty('--p', p.toFixed(3));
-  $$('.stage-item', j).forEach((el, i) => el.classList.toggle('on', i === 0 || p >= (i + 0.6) / 4));
 }
 
 /* ---------- contact (fill in before launch; the WhatsApp button stays hidden while empty) ---------- */
@@ -308,12 +301,25 @@ function renderB2B() {
   const qty = Number($('#b2b-range').value) || 1;
   const cfg = b2bConfig(qty);
   const pr = computePrice(cfg, cat(), store.offers);
+  const byQuote = cat().tiers.length < 2;   // one tier = quantity prices are agreed on WhatsApp
   $('#b2b-qty').textContent = qty;
-  $('#b2b-tiers').style.display = cat().tiers.length < 2 ? 'none' : '';   // one tier = quantity prices are agreed on WhatsApp
+  $('#b2b-tiers').style.display = byQuote ? 'none' : '';
+  $('#b2b-out').hidden = byQuote;
   $('#b2b-tiers').innerHTML = cat().tiers.map(t => `<div class="tier${t.pct === pr.tierPct ? ' on' : ''}"><b class="num">${t.pct}%</b>${esc(t.label)}</div>`).join('');
   countTo($('#b2b-unit'), pr.perPiece);
   countTo($('#b2b-total'), pr.total);
-  $('#b2b-hint').textContent = 'مثال: هودي ريجولار إسفنج، طبعة ' + M(cfg.methodId).name + ' على الصدر A4' + (cfg.methodId === 'screen' ? ' (السكرين بيبدأ من 20 قطعة).' : '.')
-    + (cat().tiers.length < 2 ? ' ده السعر العادي، وسعر الكمية الخاص بنقولهولك على واتساب.' : '');
+  $('#b2b-hint').textContent = byQuote
+    ? 'ابعتلنا العدد واللوجو على واتساب، ونرد عليك بسعر خاص للكمية.'
+    : 'مثال: هودي ريجولار إسفنج، طبعة ' + M(cfg.methodId).name + ' على الصدر A4' + (cfg.methodId === 'screen' ? ' (السكرين بيبدأ من ' + cat().screenMinQty + ' قطعة).' : '.');
 }
-
+/* The button: a WhatsApp quote while quantity prices are private, else the designer with the quantity filled in. */
+function askForQuantity() {
+  const qty = Number($('#b2b-range').value) || 1;
+  const quote = whatsappLink('أهلاً زيّك، عايز عرض سعر لـ ' + qty + ' قطعة لفريق أو شركة.');
+  if (cat().tiers.length < 2 && quote) { window.open(quote, '_blank', 'noopener'); return; }
+  const cfg = b2bConfig(qty);
+  Object.assign(dz, { productId: 'hoodie', fabricId: 'sponge', methodId: cfg.methodId, placements: ['chest'], printSize: 'A4', qty, side: 'front' });
+  const q = $('#dz-qty'); if (q) q.value = qty;
+  goDesign();
+  toast('الكمية ' + qty + ' قطعة جاهزة. اختار اللون والتصميم.');
+}

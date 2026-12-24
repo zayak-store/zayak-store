@@ -45,22 +45,16 @@ function bindGlobal() {
 
   // size guide (anywhere) + sheet controls
   document.addEventListener('click', e => { const b = e.target.closest('[data-size-guide]'); if (b) { e.preventDefault(); openSizeGuide(); } });
-  $('#sheet-body').addEventListener('click', e => { const b = e.target.closest('[data-sg]'); if (b) { $('#sheet-body').innerHTML = sizeGuideHtml(b.dataset.sg); const nb = $('[data-sg="' + b.dataset.sg + '"]', $('#sheet-body')); if (nb) nb.focus(); } });
+  $('#sheet-body').addEventListener('click', e => { const b = e.target.closest('[data-sg]'); if (b) { $('#sheet-body').innerHTML = ($('[data-rail-back]') ? BACK_TO_PIECE : '') + sizeGuideHtml(b.dataset.sg); const nb = $('[data-sg="' + b.dataset.sg + '"]', $('#sheet-body')); if (nb) nb.focus(); } });
   $('#sheet-close').addEventListener('click', closeSheet);
   $('#sheet').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeSheet(); } else trapTab($('#sheet'), e); });
 
-  // reading progress + journey line
+  // reading progress
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
 
   $('#b2b-range').addEventListener('input', renderB2B);
-  $('#b2b-cta').addEventListener('click', () => {
-    const qty = Number($('#b2b-range').value) || 1, cfg = b2bConfig(qty);
-    Object.assign(dz, { productId: 'hoodie', fabricId: 'sponge', methodId: cfg.methodId, placements: ['chest'], printSize: 'A4', qty, side: 'front' });
-    const q = $('#dz-qty'); if (q) q.value = qty;
-    goDesign();
-    toast('الكمية ' + qty + ' قطعة جاهزة. اختار اللون والتصميم.');
-  });
+  $('#b2b-cta').addEventListener('click', askForQuantity);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#mobile-nav').hidden) { closeMenu(); $('#menu-btn').focus(); } });
 }
 

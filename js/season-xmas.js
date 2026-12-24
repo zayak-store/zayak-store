@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   ZAYAK Christmas season. Needs core.js and home.js; loads before main.js.
+   ZAYAK Christmas season. Needs core.js, home.js, store.js and rail.js; loads before main.js.
    Removing its <script> and <link> restores the normal store.
    Active 2026-11-28 .. 2027-01-07 (Africa/Cairo), then does nothing.
    Testing: ?xmas=2026-12-25 previews any date, ?xmas=off disables.
@@ -33,9 +33,8 @@
   activeSeasons.add('xmas'); // the designs live in core.js
   if (typeof HERO_FRAMES !== 'undefined') {
     HERO_FRAMES.unshift(
-      { p: 'hoodie', c: 'black', d: 'xmashat', m: 'DTF' },
-      { p: 'hoodie', c: 'burgundy', d: 'xmasflake', m: 'DTF' },
-      { p: 'slim', c: 'beige', d: 'xmastree', m: 'DTF' }
+      { c: 'black', d: 'xmashat' },
+      { c: 'burgundy', d: 'xmasflake' }
     );
   }
 
@@ -65,30 +64,33 @@
     bar.append(garland);
   }
 
+  /* The season's designs on real hoodies; pressing one opens its sizes. */
+  const GIFTS = [['black', 'xmashat'], ['burgundy', 'xmasflake'], ['offwhite', 'xmastree']];
   function addBanner() {
-    const anchor = document.getElementById('marquee');
+    const anchor = document.getElementById('assure');
     if (!anchor) return;
+    const pieces = GIFTS.map(([color, id]) =>
+      `<button type="button" data-gift="${id}" data-gift-color="${color}" aria-label="${esc(libById(id).name)}، شوف المقاسات والألوان">${photoHoodie(color, id)}</button>`).join('');
     const banner = el('section', 'xmas-banner dark', `
       <div class="wrap xmas-banner-in">
         <div class="xmas-copy">
           <p class="xmas-count" role="status">${greeting()}</p>
           <h2>كريسماس <span>زيّك</span></h2>
-          <p>هدية محدش هيجيب زيها: هودي أو تيشرت باسم صاحبه أو بتصميمك إنت.</p>
+          <p>هدية محدش هيجيب زيها: هودي باسم صاحبه أو بتصميمك انت.</p>
           <div class="xmas-cta">
             <a class="btn btn-volt" href="#design">صمّم هديتك</a>
-            <a class="btn btn-ghost" href="#home" data-scroll="ready">تصميمات الكريسماس</a>
+            <a class="btn btn-ghost" href="#store" data-gift-all>تصميمات الكريسماس</a>
           </div>
           <button type="button" class="link-btn xmas-snow-btn" hidden></button>
         </div>
-        <svg class="xmas-art" viewBox="0 0 320 320" aria-hidden="true">
-          <path class="xmas-draw" pathLength="1" d="M160 52 L214 124 H188 L240 192 H206 L266 268 H54 L114 192 H80 L132 124 H106 Z" fill="none" stroke="#D6FF38" stroke-width="6" stroke-linejoin="round"/>
-          <path class="xmas-star" d="M160 8l11 22 24 4-18 17 4 24-21-11-21 11 4-24-18-17 24-4z" fill="${GOLD}"/>
-          <g class="xmas-bulbs"><circle cx="146" cy="116" r="8" fill="${RED}"/><circle cx="182" cy="160" r="8" fill="${GOLD}"/><circle cx="128" cy="186" r="8" fill="#fff"/><circle cx="196" cy="226" r="8" fill="${RED}"/><circle cx="118" cy="244" r="8" fill="${GOLD}"/><circle cx="162" cy="214" r="8" fill="${PINE}"/></g>
-          <g class="xmas-gift"><rect x="52" y="262" width="58" height="46" fill="${RED}"/><rect x="76" y="262" width="10" height="46" fill="#D6FF38"/><path d="M81 262c-18-2-22-22-6-18 6 2 6 10 6 18zm0 0c18-2 22-22 6-18-6 2-6 10-6 18z" fill="#D6FF38"/></g>
-          <g class="xmas-gift late"><rect x="214" y="272" width="48" height="36" fill="#D6FF38"/><rect x="234" y="272" width="8" height="36" fill="${RED}"/></g>
-        </svg>
+        <div class="xmas-pieces">${pieces}</div>
       </div>`);
     banner.setAttribute('aria-label', 'عرض الكريسماس');
+    banner.addEventListener('click', e => {
+      const piece = e.target.closest('[data-gift]');
+      if (piece) openDesignSheet({ productId: 'hoodie', designId: piece.dataset.gift, colorId: piece.dataset.giftColor }, piece);
+      if (e.target.closest('[data-gift-all]')) storeSet = 'xmas';
+    });
     anchor.after(banner);
   }
 
@@ -134,12 +136,10 @@
       if (frame) return;
       last = performance.now(); frame = requestAnimationFrame(tick);
     }
-    // one choice, two buttons: the clear one in the top bar and the link inside the banner
-    const buttons = Array.from(document.querySelectorAll('[data-snow-btn], .xmas-snow-btn'));
+    const buttons = Array.from(document.querySelectorAll('.xmas-snow-btn'));
     const label = () => buttons.forEach(button => {
       const text = wanted ? 'وقّف التلج' : 'رجّع التلج';
-      const holder = button.querySelector('.snow-txt') || button;
-      holder.textContent = text;
+      button.textContent = text;
       button.setAttribute('aria-label', text);
       button.setAttribute('aria-pressed', String(!wanted));
     });
