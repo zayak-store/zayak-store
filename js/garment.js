@@ -201,7 +201,7 @@ function designMarkup(design, box, light) {
 
 /**
  * Build a full garment SVG string.
- * o: { productId, colorId, prevColorId, side, design, placements, printSize, scale, fx, fy, interactive, cls }
+ * o: { productId, colorId, side, design, placements, printSize, scale, fx, fy, cls }
  */
 /* Unique ids for <defs> inside each garment SVG. A random prefix per page load keeps ids unique
    even next to previews saved in an earlier visit (cart/orders keep SVG strings in localStorage). */
@@ -232,7 +232,6 @@ function renderGarment(o) {
   const side = o.side || 'front';
   const ln = color.light ? 'rgba(0,0,0,.22)' : 'rgba(255,255,255,.16)';
   const fills = shape.fills(side);
-  const prev = o.prevColorId && o.prevColorId !== o.colorId ? C(o.prevColorId) : null;
   const id = nextGid();
   const fx = o.effect ? printFilterDef(id + 'f', o.effect, 0.6) : '';
   const open = `<svg class="garment ${o.cls || ''}" viewBox="0 0 400 440" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">`;
@@ -246,26 +245,19 @@ function renderGarment(o) {
     ${fx}
   </defs>`;
   // Shading + folds + seams never catch the pointer, so dragging the design still works through them.
-  // (o.flat drops the side shading: the 3D model gets its shading from real lights.)
   const shading = `<g clip-path="url(#${id}c)" pointer-events="none">
-    ${o.flat ? '' : `<rect width="400" height="440" fill="url(#${id}x)"/><rect width="400" height="440" fill="url(#${id}y)"/><rect width="400" height="440" fill="url(#${id}h)"/>`}
+    <rect width="400" height="440" fill="url(#${id}x)"/><rect width="400" height="440" fill="url(#${id}y)"/><rect width="400" height="440" fill="url(#${id}h)"/>
     <g fill="none" stroke="#000" stroke-opacity="${color.light ? '.07' : '.18'}" stroke-width="12" stroke-linecap="round">${FOLDS}</g>
     <g fill="none" stroke="#fff" stroke-opacity="${color.light ? '.18' : '.05'}" stroke-width="3" stroke-linecap="round" transform="translate(-5 -3)">${FOLDS}</g>
   </g><g pointer-events="none">${shape.details(side, ln)}</g>`;
 
-  // Layers for the 3D texture: plain garment colour, then (after the print is painted) shading on top.
-  if (o.layer === 'base') return open + `<g fill="${color.hex}">${fills}</g></svg>`;
-  if (o.layer === 'overlay') return open + defs + shading + '</svg>';
-
   let out = defs + `<ellipse cx="200" cy="432" rx="150" ry="7" fill="#000" opacity=".45"/>`;
-  // Smooth recolour = crossfade: old colour underneath, new colour fades in on top (opacity only).
-  out += prev ? `<g fill="${prev.hex}">${fills}</g><g class="g-new" fill="${color.hex}">${fills}</g>` : `<g fill="${color.hex}">${fills}</g>`;
+  out += `<g fill="${color.hex}">${fills}</g>`;
 
   const pl = o.placements || [];
   const mainPlacement = side === 'back' ? 'back' : 'chest';
   // Sublimation dyes the fabric itself: slightly see-through instead of a raised layer.
   const wrapFx = art => fx ? `<g filter="url(#${id}f)">${art}</g>` : (o.effect === 'sub' ? `<g opacity=".9">${art}</g>` : art);
-  let printArea = '';
   if (o.design && pl.indexOf(mainPlacement) !== -1) {
     const area = shape.area[side];
     // Free placement (anywhere on the garment) when a centre point is given; otherwise the old print-area layout.
@@ -274,15 +266,11 @@ function renderGarment(o) {
     const r = Number(o.rot) || 0;
     let art = wrapFx(designMarkup(o.design, box, color.light));
     if (r) art = `<g transform="rotate(${r} ${(box.x + box.size / 2).toFixed(1)} ${(box.y + box.size / 2).toFixed(1)})">${art}</g>`;
-    if (o.interactive) {
-      out += `<g id="dz-design-el" class="dz-design-el" tabindex="0" role="img" aria-label="التصميم. اسحبه لأي مكان على القطعة أو استخدم الأسهم">` +
-        `<rect x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${box.size.toFixed(1)}" height="${box.size.toFixed(1)}" fill="transparent"/>${art}</g>`;
-      printArea = `<rect class="print-area${color.light ? ' light' : ''}" x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${box.size.toFixed(1)}" height="${box.size.toFixed(1)}" rx="4"/>`;
-    } else out += art;
+    out += art;
   }
   const onSleeve = o.design && pl.indexOf('sleeve') !== -1 ? sleeveBox(o.productId, side, o.pos) : null;
   if (onSleeve) out += wrapFx(designMarkup(o.design, onSleeve, color.light));
-  out += shading + printArea;
+  out += shading;
   return open + out + '</svg>';
 }
 

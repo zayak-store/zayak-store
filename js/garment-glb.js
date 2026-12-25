@@ -1,10 +1,10 @@
 'use strict';
 /* =====================================================================
-   REAL 3D HOODIE: a detailed hoodie model (GLB) instead of the inflated drawing.
+   REAL 3D HOODIE: a detailed hoodie model (GLB).
    Model: "HoodieBaseModel" by Marashe (https://sketchfab.com/3d-models/hoodiebasemodel-340b9e30d622464d8a27bd732ab8b75a),
    licence CC BY 4.0, recut to the shop's boxy hoodie, with its pocket and baked fold shade, by docs/models/shape_hoodie.py.
    The customer's prints are projected onto the cloth itself (print-shader.js).
-   Falls back to the drawn 3D body if the model cannot load.
+   If the model cannot load, the designer keeps its picture (stage-photo.js).
    ===================================================================== */
 const GLB_URL = 'assets/models/hoodie.glb?v=1';
 const ART_TEX = 1024;
@@ -82,13 +82,11 @@ class GarmentGLB extends Garment3D {
     this.clothPoints = unpackCloth(this.cloth, spaces);
     this.skin = touchCloth(this.clothPoints);
     root.add(this.skin);
-    this.group.remove(this.mesh.front, this.mesh.back);
     this.group.add(root);
     this.glb = true;
   }
   /* The model is lit by the studio alone, plus one soft lamp that gives the folds a direction. */
   useStudio() {
-    this.scene.children.filter(o => o.isLight).forEach(o => this.scene.remove(o));
     this.scene.environment = studioLight(this.renderer);
     const lamp = new THREE.DirectionalLight(0xffffff, 0.6); lamp.position.set(-3, 5, 4); this.scene.add(lamp);
   }
@@ -124,7 +122,7 @@ class GarmentGLB extends Garment3D {
   }
   async update(look, side) {
     await this.model;
-    if (this.failed) return super.update(look, side);
+    if (this.failed) return;
     const my = ++this.seq;
     this.look = look;
     const col = this.tint(look);
@@ -133,19 +131,20 @@ class GarmentGLB extends Garment3D {
     Object.keys(this.artTex).forEach(art => { this.artTex[art].needsUpdate = true; });
     this.placePrints(this.look);   // the newest place: a drag may have moved it while the picture was drawn
     if (this.productId !== look.productId && this.productId && !reduceMotion) this.pop = 0.9;
-    this.productId = look.productId;
+    this.productId = look.productId; this.painted = true;
     if (side && side !== this.facing()) this.face(side);   // keeps the angle the customer turned it to
     this.kick();
   }
-  async repaint(look, side) {
-    if (this.failed || !this.glb) return side === 'sleeve' ? undefined : super.repaint(look, side);
+  /* Only the places changed: the quick path while dragging. */
+  repaint(look) {
+    if (!this.glb) return;
     this.look = look;
     this.placePrints(look);
     this.kick();
   }
   /* What a finger touches: { side: 'front' | 'back' | 'sleeve', x, y } in that part's own units (print-place.js). */
   pick(e) {
-    if (this.failed || !this.glb) return super.pick(e);
+    if (!this.glb) return null;
     const rc = this.renderer.domElement.getBoundingClientRect();
     const v = new THREE.Vector2(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
     this.ray = this.ray || new THREE.Raycaster();

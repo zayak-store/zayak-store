@@ -14,7 +14,6 @@ const dz = {
   text: { text: '', font: 'alex', color: 'auto' },
   upload: null,       // { url (object URL), thumb (small data URL for the cart), name }
   ai: null,           // { viewBox, inner } sanitized
-  prevColorId: null,  // for the recolour crossfade
   notes: []           // auto-corrections shown to the user
 };
 
@@ -132,9 +131,9 @@ function renderPrintStep() {
       <label for="dzps-${s.id}" dir="ltr">${s.id} <small class="num">×${s.mult}</small></label></div>`).join('');
   $('#opt-print').innerHTML = `
     ${dz.notes.length ? `<p class="inline-note" role="status">${dz.notes.map(esc).join('<br>')}</p>` : ''}
-    <div class="sub-h" id="lbl-method">نوع الطباعة</div><fieldset class="methods" aria-labelledby="lbl-method">${methods}</fieldset>
     <div class="sub-h" id="lbl-place">مكان الطباعة <span>تقدر تختار أكتر من مكان</span></div><fieldset class="chips" aria-labelledby="lbl-place">${pls}</fieldset>
-    <div class="sub-h" id="lbl-psize">مقاس الطبعة <span>الكُم دايماً A6</span></div><fieldset class="chips" aria-labelledby="lbl-psize">${sizes}</fieldset>`;
+    <div class="sub-h" id="lbl-psize">مقاس الطبعة <span>الكُم دايماً A6</span></div><fieldset class="chips" aria-labelledby="lbl-psize">${sizes}</fieldset>
+    <div class="sub-h" id="lbl-method">نوع الطباعة</div><fieldset class="methods" aria-labelledby="lbl-method">${methods}</fieldset>`;
 }
 
 function renderQtyStep() {
@@ -192,13 +191,7 @@ function renderDesignTabs() {
 }
 
 function renderPreview() {
-  const host = $('#dz-svg-host');
-  host.innerHTML = renderGarment({
-    productId: dz.productId, colorId: dz.colorId, prevColorId: dz.prevColorId, side: dz.side,
-    design: dz.design, placements: dz.placements, printSize: dz.printSize, scale: dz.scale, pos: dz.pos, rot: dz.rot, interactive: true,
-    effect: dz.methodId // shows foam as raised, embroidery as stitched, etc.
-  });
-  dz.prevColorId = null; // crossfade only once per colour change
+  if (!$('#dz-stage').classList.contains('is-3d')) $('#dz-svg-host').innerHTML = stagePhoto(dzLook(), dz.side);   // stage-photo.js
   $$('[data-view-side]').forEach(b => b.setAttribute('aria-pressed', b.dataset.viewSide === dz.side ? 'true' : 'false'));
   const want = dz.side === 'back' ? 'back' : 'chest';
   const hint = $('#stage-hint');
@@ -243,7 +236,7 @@ function onDesignChange(e) {
   if (!t.name) return;
   if (t.name === 'dz-product') { dz.productId = t.value; }
   else if (t.name === 'dz-fabric') { dz.fabricId = t.value; }
-  else if (t.name === 'dz-color') { dz.prevColorId = dz.colorId; dz.colorId = t.value; }
+  else if (t.name === 'dz-color') { dz.colorId = t.value; }
   else if (t.name === 'dz-size') { dz.size = t.value; }
   else if (t.name === 'dz-method') { dz.methodId = t.value; }
   else if (t.name === 'dz-psize') { dz.printSize = t.value; }
@@ -298,9 +291,10 @@ function setDesign(d) {
 /* ---------- move the design anywhere on the garment (mouse + touch + keyboard) ---------- */
 const PART_PLACEMENT = { front: 'chest', back: 'back', sleeve: 'sleeve' };
 let drag = null, tapStart = null;
+/* A touch on the picture, in garment units. */
 function svgPoint(svg, e) {
   const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  return pt.matrixTransform(svg.getScreenCTM().inverse());
+  return stageUnits(dz.productId, dz.side, pt.matrixTransform(svg.getScreenCTM().inverse()));
 }
 /* The offset of a touch from the centre of the print it lands on, or null when it misses. */
 function grabPrint(hit) {
@@ -366,9 +360,8 @@ function onDragMove(e) {
   const p = svgPoint(drag.svg, e);
   const c = slidePrint(dz.productId, dz.side, drag.c, { x: p.x - drag.off.x, y: p.y - drag.off.y }, printBoxSize(dz.productId, dz.side, dz.printSize, dz.scale)); // stays on the fabric
   drag.c = c; drag.moved = true;
-  const t = `translate(${(c.x - drag.c0.x).toFixed(1)} ${(c.y - drag.c0.y).toFixed(1)})`; // transform only while dragging
-  drag.el.setAttribute('transform', t);
-  const pa = drag.svg.querySelector('.print-area'); if (pa) pa.setAttribute('transform', t);
+  const from = stagePoint(dz.productId, dz.side, drag.c0), to = stagePoint(dz.productId, dz.side, c);
+  drag.el.setAttribute('transform', `translate(${(to.x - from.x).toFixed(1)} ${(to.y - from.y).toFixed(1)})`); // transform only while dragging
   const z = nearestZone(dz.productId, dz.side, c, SNAP_UNITS);
   $('#stage-hint').textContent = z ? 'سيبه هنا: ' + z.name : 'اسحب لأي مكان على القطعة';
 }

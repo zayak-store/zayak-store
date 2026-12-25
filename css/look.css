@@ -59,6 +59,16 @@ html[dir="rtl"] .hero-motto { text-align: right; }
 .hero-sub { margin-top: 10px; font-size: 17px; color: #DCDCE0; max-width: 28em; }
 .hero-cta { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; }
 .cover-price { margin-top: 12px; font-size: 14px; color: #DCDCE0; }
+.cover-soon { margin-top: 4px; font-size: 13px; color: #DCDCE0; }
+/* on phones the words start under the child's print, so all three hoodies stay in view */
+@media (max-width: 759px) {
+  .cover-photo { inset-block: 0 auto; height: 167vw; }
+  .cover-photo img { object-position: 50% 100%; }
+  .cover-photo::after { background: linear-gradient(to top, #0B0B0C 4%, rgba(11,11,12,.88) 28%, rgba(11,11,12,0) 46%); }
+  .cover-in { padding-top: min(102vw, 62svh); }
+  .cover-copy { display: flex; flex-direction: column; }
+  .hero-motto { order: 1; margin: 14px 0 0; }
+}
 @media (max-width: 759px) { .hero-cta .btn { flex: 1; padding-inline: 12px; font-size: 15px; white-space: nowrap; } }
 @media (min-width: 760px) {
   .cover-photo { inset-block: 0; inset-inline: 44% 0; }

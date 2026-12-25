@@ -1,12 +1,8 @@
 'use strict';
 /* =====================================================================
-   3D garment (Three.js). The 3D shape is "inflated" from the same flat
-   silhouette we draw in SVG, and the same drawing becomes its texture,
-   so 2D and 3D always match. If WebGL or the library is missing, the
-   flat SVG view keeps working on its own.
+   3D garment (Three.js): drawing a print, the stage that turns and is touched,
+   and its place in the designer. The hoodie itself is in garment-glb.js.
    ===================================================================== */
-const TEX = 1024;                       // texture size (px); garment units are 400 × 440
-const TEX_SX = TEX / 400, TEX_SY = TEX / 440;
 const imgCache = new Map();
 function loadImage(src) {
   return new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
@@ -93,109 +89,6 @@ async function paintPrint(ctx, src, design, light, method, box, rot) {
   }
   ctx.restore();
 }
-/* One side of the garment as a texture: fabric colour → prints → shading and seams on top. */
-async function composeSide(canvas, look, side) {
-  const col = C(look.colorId) || cat().colors[0];
-  const [base, over] = await Promise.all([
-    svgImage(renderGarment({ productId: look.productId, colorId: look.colorId, side, layer: 'base' }), TEX, TEX, 'b:' + look.productId + look.colorId + side),
-    svgImage(renderGarment({ productId: look.productId, colorId: look.colorId, side, layer: 'overlay', flat: true }), TEX, TEX, 'o:' + look.productId + look.colorId + side)
-  ]);
-  const want = side === 'back' ? 'back' : 'chest';
-  const pl = look.placements || [];
-  const src = look.design && (pl.indexOf(want) !== -1 || (side === 'front' && pl.indexOf('sleeve') !== -1)) ? await designImage(look.design, col.light) : null;
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, TEX, TEX);
-  ctx.setTransform(TEX_SX, 0, 0, TEX_SY, 0, 0); // draw in garment units
-  ctx.drawImage(base, 0, 0, 400, 440);
-  if (src && pl.indexOf(want) !== -1) {
-    const c = look.pos ? printCenter(look.productId, side, look.pos) : null;
-    const area = (SHAPES[look.productId] || SHAPES.tee).area[side];
-    const box = c ? boxAt(look.productId, side, look.printSize, look.scale, c) : designBox(area, look.printSize, look.scale, look.fx, look.fy);
-    await paintPrint(ctx, src, look.design, col.light, look.effect, box, look.rot);
-  }
-  if (src && side === 'front' && pl.indexOf('sleeve') !== -1) {
-    const s = (SHAPES[look.productId] || SHAPES.tee).sleeve;
-    await paintPrint(ctx, src, look.design, col.light, look.effect, { x: s.x, y: s.y, size: s.w }, 0);
-  }
-  ctx.drawImage(over, 0, 0, 400, 440);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  return base;
-}
-/* Inflate the flat silhouette into a soft 3D body: height grows with distance from the edge,
-   plus a gentle round over the chest. Front and back meet at the edge (height 0). */
-const geoCache = {};
-function garmentGeometry(productId, maskImg) {
-  if (geoCache[productId]) return geoCache[productId];
-  const GW = 110, GH = 121, W = GW + 1, H = GH + 1, N = W * H;
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const c2 = cv.getContext('2d'); c2.drawImage(maskImg, 0, 0, W, H);
-  const px = c2.getImageData(0, 0, W, H).data;
-  const inside = new Uint8Array(N), d = new Float32Array(N);
-  const raw = new Uint8Array(N);
-  for (let i = 0; i < N; i++) raw[i] = px[i * 4 + 3] > 90 ? 1 : 0;
-  // Shrink the inflated part by 2 cells: along the outline the front and back stay flat and touching,
-  // so no gap opens where the picture's cut-out edge meets the 3D edge when the garment turns.
-  let cur = raw;
-  for (let pass = 0; pass < 2; pass++) {
-    const nx = new Uint8Array(N);
-    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-      const i = y * W + x;
-      nx[i] = cur[i] && cur[i - 1] && cur[i + 1] && cur[i - W] && cur[i + W] ? 1 : 0;
-    }
-    cur = nx;
-  }
-  for (let i = 0; i < N; i++) { inside[i] = cur[i]; d[i] = inside[i] ? 1e6 : 0; }
-  // two-pass chamfer distance (in grid cells) to the nearest outside point
-  const D = 1.4142;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x; if (!d[i]) continue;
-    let v = d[i];
-    if (x > 0) v = Math.min(v, d[i - 1] + 1); else v = Math.min(v, 1);
-    if (y > 0) { v = Math.min(v, d[i - W] + 1); if (x > 0) v = Math.min(v, d[i - W - 1] + D); if (x < W - 1) v = Math.min(v, d[i - W + 1] + D); } else v = Math.min(v, 1);
-    d[i] = v;
-  }
-  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
-    const i = y * W + x; if (!d[i]) continue;
-    let v = d[i];
-    if (x < W - 1) v = Math.min(v, d[i + 1] + 1); else v = Math.min(v, 1);
-    if (y < H - 1) { v = Math.min(v, d[i + W] + 1); if (x < W - 1) v = Math.min(v, d[i + W + 1] + D); if (x > 0) v = Math.min(v, d[i + W - 1] + D); } else v = Math.min(v, 1);
-    d[i] = v;
-  }
-  const cell = 400 / GW, R = 40, T = 26, BEND = 20;
-  const pos = new Float32Array(N * 3), posB = new Float32Array(N * 3), uv = new Float32Array(N * 2), uvB = new Float32Array(N * 2);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, xs = x * 400 / GW, ys = y * 440 / GH;
-    let h = 0;
-    if (inside[i]) {
-      const t = Math.min(d[i] * cell, R) / R;
-      const round = Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t)));
-      const nx = (xs - 200) / 200;
-      h = T * round + BEND * (1 - nx * nx) * t;
-    }
-    pos[i * 3] = (xs - 200) / 100; pos[i * 3 + 1] = (220 - ys) / 100; pos[i * 3 + 2] = h / 100;
-    posB[i * 3] = pos[i * 3]; posB[i * 3 + 1] = pos[i * 3 + 1]; posB[i * 3 + 2] = -h / 100 * 0.85;
-    uv[i * 2] = xs / 400; uv[i * 2 + 1] = 1 - ys / 440;
-    uvB[i * 2] = 1 - xs / 400; uvB[i * 2 + 1] = 1 - ys / 440; // the back is seen mirrored
-  }
-  const idx = [], idxB = [];
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-    const a = y * W + x, b = a + 1, c = a + W, e = c + 1;
-    if (!(raw[a] || raw[b] || raw[c] || raw[e])) continue;
-    idx.push(a, c, b, b, c, e);
-    idxB.push(a, b, c, b, e, c);
-  }
-  const mk = (p, u, ix) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(u, 2));
-    g.setIndex(ix);
-    g.computeVertexNormals();
-    return g;
-  };
-  geoCache[productId] = { front: mk(pos, uv, idx), back: mk(posB, uvB, idxB) };
-  return geoCache[productId];
-}
 function webglOk() {
   try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) { return false; }
 }
@@ -208,7 +101,7 @@ function shadowTexture() {
 }
 
 class Garment3D {
-  /* opts: { interactive: drag to spin + move the print, sway: gentle idle motion } */
+  /* opts: { interactive: drag to spin + move the print, sway: gentle idle motion, onReady: the first finished picture is on screen } */
   constructor(host, opts) {
     this.host = host; this.opts = opts || {};
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -219,25 +112,12 @@ class Garment3D {
     host.appendChild(r.domElement);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 0.95));
-    const key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(2.5, 3.5, 5); this.scene.add(key);
-    const rim = new THREE.DirectionalLight(0xffffff, 0.35); rim.position.set(-3, 1.5, -5); this.scene.add(rim);
     this.group = new THREE.Group(); this.scene.add(this.group);
-    this.cv = { front: document.createElement('canvas'), back: document.createElement('canvas') };
-    this.tex = {};
-    ['front', 'back'].forEach(sd => {
-      this.cv[sd].width = this.cv[sd].height = TEX;
-      const t = this.tex[sd] = new THREE.CanvasTexture(this.cv[sd]);
-      t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-    });
-    const mat = sd => new THREE.MeshStandardMaterial({ map: this.tex[sd], alphaTest: 0.5, roughness: 0.88, metalness: 0 });
-    this.mesh = { front: new THREE.Mesh(undefined, mat('front')), back: new THREE.Mesh(undefined, mat('back')) };
-    this.group.add(this.mesh.front, this.mesh.back);
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.5), new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = -2.32; this.scene.add(sh);
     this.yaw = 0; this.targetYaw = 0; this.pitch = 0; this.targetPitch = 0; this.vel = 0;
     this.pop = 1; this.visible = true; this.raf = 0; this.t0 = performance.now();
-    this.seq = 0; this.productId = null; this.look = null;
+    this.seq = 0; this.productId = null; this.look = null; this.painted = false;
     this.resize();
     if ('ResizeObserver' in window) new ResizeObserver(() => this.resize()).observe(host);
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { this.visible = es[0].isIntersecting; this.kick(); }).observe(host);
@@ -255,29 +135,6 @@ class Garment3D {
     this.camera.position.set(0, -0.14, dist);
     this.camera.updateProjectionMatrix();
     this.kick();
-  }
-  /* Re-texture both sides; swap the 3D shape when the product changes. Stale results are dropped. */
-  async update(look, side) {
-    const my = ++this.seq;
-    this.look = look;
-    const [baseF] = await Promise.all([composeSide(this.cv.front, look, 'front'), composeSide(this.cv.back, look, 'back')]).catch(() => [null]);
-    if (my !== this.seq || !baseF) return;
-    if (this.productId !== look.productId) {
-      const g = garmentGeometry(look.productId, baseF);
-      this.mesh.front.geometry = g.front; this.mesh.back.geometry = g.back;
-      if (this.productId && !reduceMotion) this.pop = 0.9;
-      this.productId = look.productId;
-    }
-    this.tex.front.needsUpdate = true; this.tex.back.needsUpdate = true;
-    if (side) this.face(side);
-    this.kick();
-  }
-  /* Repaint only one side (fast path while dragging a print). */
-  async repaint(look, side) {
-    const my = ++this.seq;
-    await composeSide(this.cv[side], look, side);
-    if (my !== this.seq) return;
-    this.tex[side].needsUpdate = true; this.kick();
   }
   face(side) {
     const goal = side === 'back' ? Math.PI : 0;
@@ -303,23 +160,10 @@ class Garment3D {
     this.group.rotation.set(this.pitch, this.yaw + sway, 0);
     this.group.scale.setScalar(this.pop);
     this.renderer.render(this.scene, this.camera);
+    if (this.painted && this.opts.onReady && this.opts.onReady() !== false) this.opts.onReady = null;
     const moving = Math.abs(this.targetYaw - this.yaw) > 0.001 || Math.abs(this.targetPitch - this.pitch) > 0.001 || Math.abs(1 - this.pop) > 0.002 || Math.abs(this.vel) > 0.0005;
     if (moving || (this.opts.sway && !reduceMotion) || this.ptr) this.kick();
     if (!moving && !this.ptr && this.opts.onFace) this.opts.onFace(this.facing());
-  }
-  /* Screen point → which side was hit and where, in garment units of that side's drawing. */
-  pick(e) {
-    const rc = this.renderer.domElement.getBoundingClientRect();
-    const v = new THREE.Vector2(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
-    this.ray = this.ray || new THREE.Raycaster();
-    this.ray.setFromCamera(v, this.camera);
-    const hits = this.ray.intersectObjects([this.mesh.front, this.mesh.back]);
-    for (const h of hits) {
-      const side = h.object === this.mesh.front ? 'front' : 'back';
-      const x = h.uv.x * 400, y = (1 - h.uv.y) * 440;
-      if (onGarment(this.look.productId, side, x, y)) return { side, x, y };
-    }
-    return null;
   }
   bindPointer() {
     const el = this.renderer.domElement;
@@ -383,16 +227,18 @@ const addScript = src => new Promise((resolve, reject) => {
 });
 function load3d() {
   if (loading3d || !webglOk()) return;
+  // the model is the biggest file: ask for it now, not after the library has arrived
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', href: GLB_URL, crossOrigin: 'anonymous' }));
   loading3d = addScript('vendor/three.min.js?v=1').then(() => addScript('vendor/GLTFLoader.js?v=1'))
     .then(() => { init3dDesigner(); if (currentView === 'design') renderPreview(); })
-    .catch(e => console.warn('3D preview unavailable, the flat one stays', e));
+    .catch(e => console.warn('3D preview unavailable, the picture stays', e));
 }
 function init3dDesigner() {
-  if (!window.THREE || !webglOk()) return; // flat SVG preview stays
+  if (!window.THREE || !webglOk()) return; // the picture of the piece stays
   const stage = $('#dz-stage');
   const host = document.createElement('div'); host.className = 'g3d-host'; stage.insertBefore(host, stage.firstChild);
   try {
-    garment3d = new (typeof GarmentGLB !== "undefined" && THREE.GLTFLoader ? GarmentGLB : Garment3D)(host, {
+    garment3d = new GarmentGLB(host, {
       interactive: true,
       // grabbing a print? returns the offset from its centre, else null (then the drag spins the garment)
       onGrab(hit, probe) {
@@ -404,12 +250,16 @@ function init3dDesigner() {
         movePrint(p.side, p);
         const z = p.side === 'sleeve' ? null : nearestZone(dz.productId, p.side, dz.pos[p.side], SNAP_UNITS);
         $('#stage-hint').textContent = z ? 'سيبه هنا: ' + z.name : 'اسحب لأي مكان على القطعة';
-        if (!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; garment3d.repaint(dzLook(), p.side); });
+        if (!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; garment3d.repaint(dzLook()); });
       },
       onDrop(moved) {
         if (!moved) return;
         if (dz.part !== 'sleeve') smartSnap(dz.part);
         renderPreview();
+      },
+      onReady() {
+        if (drag) return false;   // not from under a finger: the drop draws again and asks again
+        host.style.visibility = ''; stage.classList.add('is-3d');
       },
       onTap(hit) { placeAt(hit.side, hit); },
       onFace(side) {
@@ -418,9 +268,9 @@ function init3dDesigner() {
         $$('[data-view-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.viewSide === side)));
       }
     });
-    // the flat preview stays until the model is there to replace it
+    // the picture stays until the 3D piece has drawn the customer's print, or for good if the model cannot load
     host.style.visibility = 'hidden';
-    Promise.resolve(garment3d.model).then(() => { host.style.visibility = ''; stage.classList.add('is-3d'); });
+    garment3d.model.then(() => { if (garment3d && garment3d.failed) { garment3d = null; host.remove(); renderPreview(); } });
     $('#dz-stage').setAttribute('tabindex', '0');
     $('#dz-stage').setAttribute('aria-label', 'معاينة القطعة 3D. الأسهم بتحرّك التصميم.');
   } catch (e) { garment3d = null; host.remove(); }

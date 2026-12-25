@@ -100,19 +100,20 @@ function showDrawer() {
   const bd = $('#backdrop'), d = $('#drawer');
   bd.hidden = false;
   d.setAttribute('aria-hidden', 'false');
-  requestAnimationFrame(() => { bd.classList.add('open'); d.classList.add('open'); });
+  requestAnimationFrame(() => { if (!drawerIsOpen()) return; bd.classList.add('open'); d.classList.add('open'); });
   setTimeout(() => $('#drawer-close').focus(), 30);
 }
 function closeDrawer() {
   const bd = $('#backdrop'), d = $('#drawer');
-  if (!d.classList.contains('open')) return;
+  if (!drawerIsOpen()) return;
   d.classList.remove('open'); bd.classList.remove('open');
   d.setAttribute('aria-hidden', 'true');
   setTimeout(() => { if (!d.classList.contains('open')) bd.hidden = true; }, reduceMotion ? 0 : 320);
   if (drawerView === 'done') drawerView = 'cart';
   if (drawerOpener && drawerOpener.focus) drawerOpener.focus();
 }
-const drawerIsOpen = () => $('#drawer').classList.contains('open');
+/* aria-hidden changes at once; the class that slides the drawer in waits for the next frame. */
+const drawerIsOpen = () => $('#drawer').getAttribute('aria-hidden') === 'false';
 
 function renderDrawer() {
   const body = $('#drawer-body'), foot = $('#drawer-foot');

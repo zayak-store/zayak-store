@@ -167,7 +167,42 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     await page.waitFor(`performance.getEntriesByType('resource').some(r => r.name.includes('three.min'))`, 'the 3D library')
   })
 
-  test('the 3D hoodie takes over from the flat drawing, with a place for every print', async () => {
+  test('while the 3D loads the designer shows a picture of the same hoodie, never a drawing', async () => {
+    await open()
+    await page.run(`(() => { const load = loadHoodieModel; loadHoodieModel = () => new Promise(done => { window.letIn = () => done(load()) }); location.hash = 'design' })()`)
+    await page.waitFor(`window.letIn && document.querySelector('#dz-svg-host image')`, 'the picture')
+    const waiting = await page.run<any>(`({ picture: document.querySelector('#dz-svg-host image').getAttribute('href'), print: !!document.querySelector('#dz-design-el'), covered: document.querySelector('#dz-stage').classList.contains('is-3d') })`)
+    expect(waiting.picture).toMatch(/^assets\/hoodie\/stage-front-/)
+    expect(waiting).toMatchObject({ print: true, covered: false })
+    await page.run('letIn()')
+    await page.waitFor(`document.querySelector('#dz-stage.is-3d') && garment3d.painted`, 'the 3D model')
+    expect(await visible('#dz-svg-host')).toBe(false)
+    expect(page.errors).toEqual([])
+  })
+
+  test('when the 3D cannot load the picture stays and the print still moves on it', async () => {
+    await open()
+    await page.run(`(() => { loadHoodieModel = () => Promise.reject(new Error('offline')); location.hash = 'design' })()`)
+    await page.waitFor(`loading3d && window.THREE && !garment3d && !document.querySelector('.g3d-host') && document.querySelector('#dz-design-el')`, 'the picture alone')
+    const moved = await page.run<any>(`(() => {
+      const el = document.querySelector('#dz-design-el'), b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+      el.setPointerCapture = () => {};
+      const fire = (type, dy) => el.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', clientX: x, clientY: y + dy, bubbles: true }));
+      fire('pointerdown', 0); fire('pointermove', 20); fire('pointermove', 45); fire('pointerup', 45);
+      const now = document.querySelector('#dz-design-el').getBoundingClientRect();
+      return { by: now.top + now.height / 2 - y, y: dz.pos.front.y };
+    })()`)
+    expect(Math.abs(moved.by - 45)).toBeLessThan(12)   // follows the finger, give or take the snap
+    expect(moved.y).toBeGreaterThan(200)
+    expect(page.errors).toEqual([])
+  })
+
+  test('the print step asks for the place and size before the print type', async () => {
+    await open('#design')
+    expect(await page.run(`[...document.querySelectorAll('#opt-print .sub-h')].map(h => h.id)`)).toEqual(['lbl-place', 'lbl-psize', 'lbl-method'])
+  })
+
+  test('the 3D hoodie has a place for every print', async () => {
     await open('#design')
     await page.waitFor(`document.querySelector('#dz-stage.is-3d') && garment3d.glb`, 'the 3D model')
     expect(await page.run('PRINT_SLOTS.filter(s => garment3d.prints["zkForm_" + s])')).toEqual(['front', 'back', 'sleeveL', 'sleeveR'])
@@ -202,7 +237,7 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     await open('#store')
     await page.waitFor('document.querySelector(".clothes-card img")')
     const broken = await page.run<string[]>(`(async () => {
-      const urls = [...READY_CLOTHES.map(c => 'assets/ready/' + c.image + '.webp'), ...HUNG_CLOTHES.map(c => hoodiePhoto(c.image)), ...cat().colors.filter(c => PHOTO_COLORS.indexOf(c.id) !== -1).map(c => hoodiePhoto(c.id))]
+      const urls = [...READY_CLOTHES.map(c => 'assets/ready/' + c.image + '.webp'), ...HUNG_CLOTHES.map(c => hoodiePhoto(c.image)), ...PHOTO_COLORS.flatMap(c => [hoodiePhoto(c), 'assets/hoodie/stage-front-' + c + '.webp', 'assets/hoodie/stage-back-' + c + '.webp'])]
       const results = await Promise.all(urls.map(u => new Promise(done => { const i = new Image(); i.onload = () => done(''); i.onerror = () => done(u); i.src = u })))
       return results.filter(Boolean)
     })()`)
