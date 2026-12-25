@@ -27,6 +27,41 @@ function photoHoodie(colorId, designId) {
   return `<span class="ph"><img src="${hoodiePhoto(color.id)}" alt="" width="760" height="732" loading="lazy" decoding="async">${print}</span>`;
 }
 
+/* A customer's own piece on the photographed hoodie: the print keeps its size, place, angle and method look.
+   Each view says how garment units (js/garment.js) land on the 760 x 732 photo: scale, and the photo point of one garment point. */
+const PHOTO_W = 760, PHOTO_H = 732;
+const PHOTO_VIEWS = {
+  front: { scale: 1.908, unit: { x: 200, y: 171.9 }, at: { x: 380, y: 333 }, floor: 445 },   // an A4 chest print fills .ph-print; floor = top of the pocket
+  back: { scale: 1.28, unit: { x: 128, y: 190 }, at: { x: 285, y: 246 }, floor: PHOTO_H }    // measured by app/scripts/hoodie-back.ts
+};
+const PHOTO_SLEEVES = [{ x: 648, y: 345, turn: -14 }, { x: 112, y: 345, turn: 14 }];
+const PHOTO_SLEEVE_SIZE = 58;
+
+function photoPiece({ config, design, layout }) {
+  const { productId, colorId, printSize, methodId } = config, placed = config.placements || [];
+  const color = C(colorId);
+  if (!color || READY_PIECES.indexOf(productId) === -1 || PHOTO_COLORS.indexOf(colorId) === -1) return '';
+  const side = placed.indexOf('chest') === -1 && placed.indexOf('back') !== -1 ? 'back' : 'front';
+  const view = PHOTO_VIEWS[side], { scale = 1, rot = 0, pos = null } = layout || {};
+  const onPhoto = (box, turn) => {
+    const half = box.size / 2;
+    return `<g transform="rotate(${Number(turn) || 0} ${(box.x + half).toFixed(1)} ${(box.y + half).toFixed(1)})">${designMarkup(design, box, color.light)}</g>`;
+  };
+  let art = '';
+  if (design && placed.indexOf(side === 'back' ? 'back' : 'chest') !== -1) {
+    const box = boxAt(productId, side, printSize, scale, printCenter(productId, side, pos));
+    const size = box.size * view.scale, moved = pos && pos[side];
+    const x = view.at.x + (box.x - view.unit.x) * view.scale, y = view.at.y + (box.y - view.unit.y) * view.scale;
+    art += onPhoto({ x, y: moved ? y : Math.min(y, view.floor - size), size }, rot);
+  }
+  if (design && side === 'front' && placed.indexOf('sleeve') !== -1) {
+    art += PHOTO_SLEEVES.map(s => onPhoto({ x: s.x - PHOTO_SLEEVE_SIZE / 2, y: s.y - PHOTO_SLEEVE_SIZE / 2, size: PHOTO_SLEEVE_SIZE }, s.turn)).join('');
+  }
+  const id = nextGid(), filter = printFilterDef(id, methodId, 1);
+  const photo = side === 'back' ? `assets/hoodie/back-${colorId}.webp?v=${IMAGE_VERSION}` : hoodiePhoto(colorId);
+  return `<span class="ph"><img src="${photo}" alt="" width="${PHOTO_W}" height="${PHOTO_H}" decoding="async"><svg class="ph-art" viewBox="0 0 ${PHOTO_W} ${PHOTO_H}" aria-hidden="true">${filter ? `<defs>${filter}</defs>` : ''}<g${filter ? ` filter="url(#${id})"` : ''}>${art}</g></svg></span>`;
+}
+
 /* ---------- ready designs: one card, used on the home page and in the store ---------- */
 const READY_ON_HOME = 12;
 /* The designs we lead with, on the colour each one looks best on. */

@@ -9,15 +9,8 @@ let couponMsg = '';
 let sendingOrder = false;
 const CONFIRM_NOTICE = 'هنأكد معاك الطلب والتفاصيل على واتساب قبل ما نطبع.';
 
-/* A library design in its usual spot shows on the photographed hoodie; anything moved or custom keeps its own drawing. */
-function cartPicture(item) {
-  const { config, design, layout } = item, pos = (layout && layout.pos) || {};
-  const plain = (config.placements || []).join() === 'chest' && config.printSize === 'A4'
-    && !pos.front && (!layout || (layout.scale === 1 && !layout.rot));
-  const photo = plain && design && design.kind === 'library' && libById(design.id)
-    && READY_PIECES.indexOf(config.productId) !== -1 && PHOTO_COLORS.indexOf(config.colorId) !== -1;
-  return photo ? photoHoodie(config.colorId, design.id) : (item.preview || '');
-}
+/* The piece on the photographed hoodie; a piece or colour without a photo keeps its own drawing. */
+const cartPicture = item => photoPiece(item) || item.preview || '';
 
 function lineSummary(cfg) {
   const p = P(cfg.productId), f = F(cfg.fabricId), c = C(cfg.colorId), m = M(cfg.methodId);

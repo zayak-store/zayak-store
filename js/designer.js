@@ -585,17 +585,18 @@ async function onAddToCart() {
   }
   const side = config.placements.indexOf('chest') === -1 && config.placements.indexOf('back') !== -1 ? 'back' : 'front';
   const preview = renderGarment({ productId: config.productId, colorId: config.colorId, side, design, placements: config.placements, printSize: config.printSize, scale: layout.scale, pos: layout.pos, rot: layout.rot, effect: config.methodId });
-  store.cart.push({ id: uid(), config, design, preview, layout });
+  const item = { id: uid(), config, design, preview, layout };
+  store.cart.push(item);
   save();
-  flyToCart(preview);
+  flyToCart(cartPicture(item));
   updateBadge(true);
   toast('اتضافت للسلة: ' + P(config.productId).name + ' ' + C(config.colorId).name + ' × ' + config.qty);
 }
-function flyToCart(previewSvg) {
+function flyToCart(picture) {
   if (reduceMotion) return;
   const from = $('#dz-stage').getBoundingClientRect(), to = $('#cart-btn').getBoundingClientRect();
   const el = document.createElement('div');
-  el.className = 'fly'; el.innerHTML = previewSvg; el.setAttribute('aria-hidden', 'true');
+  el.className = 'fly'; el.innerHTML = picture; el.setAttribute('aria-hidden', 'true');
   const x0 = from.left + from.width / 2 - 35, y0 = from.top + from.height / 2 - 38;
   el.style.left = x0 + 'px'; el.style.top = y0 + 'px';
   document.body.appendChild(el);

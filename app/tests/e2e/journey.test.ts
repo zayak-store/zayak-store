@@ -302,6 +302,34 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     expect(page.errors).toEqual([])
   })
 
+  test('the cart shows every hoodie on its photo, with the print where the customer put it', async () => {
+    await open('#design')
+    const spot = async (change: string) => {
+      await page.run(`(() => { store.cart = []; Object.assign(dz, { productId: 'slim', colorId: 'petrol', scale: 1, rot: 0, pos: { front: null, back: null }, placements: ['chest'], printSize: 'A4', methodId: 'dtf', design: { kind: 'library', id: 'own01' } }, ${change}); renderDesign() })()`)
+      await addFromDesigner()
+      await page.click('#cart-btn')
+      const seen = await page.run<any>(`(() => {
+        const pv = document.querySelector('.cart-item .pv'), art = pv.querySelector('.ph-art image, .ph-art text').getBoundingClientRect(), box = pv.querySelector('.ph').getBoundingClientRect()
+        return { photo: pv.querySelector('.ph img').getAttribute('src'), old: !!pv.querySelector('svg.garment'), size: art.width / box.width, x: (art.x + art.width / 2 - box.x) / box.width, y: (art.y + art.height / 2 - box.y) / box.height }
+      })()`)
+      await page.click('#drawer-close')
+      expect(seen.old).toBe(false)
+      return seen
+    }
+    const a4 = await spot('{}')
+    const a3 = await spot(`{ printSize: 'A3' }`)
+    const back = await spot(`{ placements: ['back'] }`)
+    const moved = await spot(`{ printSize: 'A6', pos: { front: { x: 241, y: 137 }, back: null } }`)
+    expect(a4.photo).toContain('hoodie/petrol.webp')
+    expect(a3.size).toBeGreaterThan(a4.size * 1.15)
+    expect(back.photo).toContain('hoodie/back-petrol.webp')
+    expect(moved.size).toBeLessThan(a4.size)
+    expect(moved.x).toBeGreaterThan(a4.x + 0.05)
+    expect(moved.y).toBeLessThan(a4.y)
+    await spot(`{ design: { kind: 'text', text: 'زيك', font: 'cairo', color: 'auto' } }`)
+    expect(page.errors).toEqual([])
+  })
+
   test('a seasonal design can be ordered during the season', async () => {
     await open('', '?xmas=2026-12-25')
     expect(await visible('.xmas-banner')).toBe(true)

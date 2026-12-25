@@ -3,6 +3,7 @@
 /* ---------- photographed hoodie with a print ---------- */
 .ph { position: relative; display: block; width: 100%; aspect-ratio: 760 / 732; margin: auto; }
 .ph img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 18px rgba(11,11,12,.28)); }
+.ph .ph-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: none; padding: 0; }
 .ph .ph-print { position: absolute; left: 36%; top: 31%; width: 28%; height: 29%; filter: none; }
 
 /* ---------- home hero: the hoodie turns gently ---------- */
