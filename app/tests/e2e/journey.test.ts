@@ -170,8 +170,31 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
   test('the 3D hoodie takes over from the flat drawing, with a place for every print', async () => {
     await open('#design')
     await page.waitFor(`document.querySelector('#dz-stage.is-3d') && garment3d.glb`, 'the 3D model')
-    expect(await page.run('Object.keys(garment3d.zone).sort()')).toEqual(['back', 'front', 'sleeveL', 'sleeveR'])
+    expect(await page.run('PRINT_SLOTS.filter(s => garment3d.prints["zkForm_" + s])')).toEqual(['front', 'back', 'sleeveL', 'sleeveR'])
     expect(await page.run('garment3d.cloth.length')).toBeGreaterThan(1)   // the body and its pocket take the chosen colour
+    expect(page.errors).toEqual([])
+  })
+
+  test('every print can be dragged on the 3D hoodie, keeps its size, and reaches the order piece', async () => {
+    await open('#design')
+    await page.waitFor(`document.querySelector('#dz-stage.is-3d') && garment3d.glb`, 'the 3D model')
+    const result = await page.run<any>(`(async () => {
+      store.cart = [];
+      Object.assign(dz, { productId: 'hoodie', colorId: 'black', printSize: 'A4', scale: 1, rot: 0, placements: ['chest', 'sleeve'], pos: { front: null, back: null, sleeve: null }, design: { kind: 'library', id: 'own01' } });
+      renderDesign(); await new Promise(r => setTimeout(r, 800));
+      const el = garment3d.renderer.domElement, box = el.getBoundingClientRect();
+      // the first place on screen that touches a print
+      const find = side => { for (let y = 0.2; y < 0.9; y += 0.02) for (let x = 0.05; x < 0.95; x += 0.02) { const at = { clientX: box.left + box.width * x, clientY: box.top + box.height * y }, h = garment3d.pick(at); if (h && h.side === side && grabPrint(h)) return at } };
+      const drag = (from, dx, dy) => { const fire = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', clientX: x, clientY: y, bubbles: true })); el.setPointerCapture = () => {}; fire('pointerdown', from.clientX, from.clientY); for (let i = 1; i <= 8; i++) fire('pointermove', from.clientX + dx * i / 8, from.clientY + dy * i / 8); fire('pointerup', from.clientX + dx, from.clientY + dy) };
+      drag(find('front'), 12, box.height * 0.2);
+      drag(find('sleeve'), 0, box.height * 0.09);
+      return { pos: dz.pos, size: dz.printSize, places: dz.placements };
+    })()`)
+    expect(result.pos.front.y).toBeGreaterThan(200)
+    expect(result.pos.sleeve.y).toBeGreaterThan(45)
+    expect(result).toMatchObject({ size: 'A4', places: ['chest', 'sleeve'] })
+    await addFromDesigner()
+    expect(await page.run('store.cart[0].layout.pos')).toEqual(result.pos)
     expect(page.errors).toEqual([])
   })
 

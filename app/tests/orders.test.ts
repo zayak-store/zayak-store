@@ -40,7 +40,7 @@ const hoodie50 = { code: 'HOODIE50', type: 'fixed', value: 50, start: '2026-01-0
 
 beforeAll(async () => {
   db = await createDb(['0001_init.sql', '0003_seed.sql', '0004_grants.sql',
-    '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0011_real_catalog.sql', '0012_owner_prices.sql', '0013_deposit_print.sql'])
+    '0005_storefront_catalog.sql', '0006_admin_coupons.sql', '0007_orders.sql', '0011_real_catalog.sql', '0012_owner_prices.sql', '0013_deposit_print.sql', '0016_sleeve_position.sql'])
   await db.query(`insert into storage.objects (bucket_id, name) values ('designs', $1)`, [FILE])
 }, 60_000)
 
@@ -220,6 +220,17 @@ describe('placing an order', () => {
       'select i.* from order_items i join orders o on o.id = i.order_id where o.order_no = $1', [r.order_no])).rows[0]
     expect(item.design).toEqual({ kind: 'text', text: '<b>فريق</b>', font: 'alex', color: 'volt' })
     expect(item.layout).toEqual({ scale: 1, rot: 0, pos: { front: null, back: null } })
+  })
+
+  test('the place of a sleeve print is kept, and kept in range', async () => {
+    const stored = async (sleeve: unknown) => {
+      const body = payload([line({ qty: 3, placements: ['chest', 'sleeve'] })])
+      body.items[0].layout = { scale: 1, rot: 0, pos: { front: null, back: null, sleeve } }
+      const r = await order(body)
+      return (await db.query<any>('select i.layout from order_items i join orders o on o.id = i.order_id where o.order_no = $1', [r.order_no])).rows[0].layout.pos
+    }
+    expect(await stored({ x: -60.5, y: 45, note: 'x' })).toEqual({ front: null, back: null, sleeve: { x: -60.5, y: 45 } })
+    expect(await stored({ x: '<b>', y: 45 })).toEqual({ front: null, back: null })
   })
 
   test('hidden or unavailable items cannot be ordered', async () => {

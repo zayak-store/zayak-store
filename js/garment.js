@@ -19,7 +19,9 @@ const SHAPES = {
         `<path d="M140 40 Q200 ${dip} 260 40 L330 66 L388 150 L338 182 L312 160 L314 420 Q200 428 86 420 L88 160 L62 182 L12 150 L70 66 Z" fill="none" stroke="${ln}" stroke-width="2"/>`;
     },
     area: { front: { x: 128, y: 104, w: 144, h: 180 }, back: { x: 128, y: 84, w: 144, h: 200 } },
-    sleeve: { x: 336, y: 98, w: 30 }
+    sleeve: { x: 336, y: 98, w: 30 },
+    torso: { x: [90, 310], front: [64, 420], back: [48, 420] },
+    arm: [[0, 322, 84, 24], [100, 361, 162, 24]]
   },
   oversize: {
     fills(side) {
@@ -35,7 +37,9 @@ const SHAPES = {
         `<path d="M132 36 Q200 ${dip} 268 36 L348 60 L396 176 L340 200 L322 176 L324 426 Q200 434 76 426 L78 176 L60 200 L4 176 L52 60 Z" fill="none" stroke="${ln}" stroke-width="2"/>`;
     },
     area: { front: { x: 120, y: 104, w: 160, h: 190 }, back: { x: 120, y: 84, w: 160, h: 210 } },
-    sleeve: { x: 346, y: 104, w: 30 }
+    sleeve: { x: 346, y: 104, w: 30 },
+    torso: { x: [79, 321], front: [58, 426], back: [44, 426] },
+    arm: [[0, 334, 84, 24], [100, 366, 184, 24]]
   },
   hoodie: {
     fills(side) {
@@ -56,7 +60,9 @@ const SHAPES = {
         `<path d="M186 86 L183 150 M214 86 L217 150" stroke="${ln}" stroke-width="4" stroke-linecap="round"/>`;
     },
     area: { front: { x: 132, y: 110, w: 136, h: 172 }, back: { x: 128, y: 190, w: 144, h: 170 } },
-    sleeve: { x: 334, y: 130, w: 28 }
+    sleeve: { x: 334, y: 130, w: 28 },
+    torso: { x: [74, 326], front: [92, 420], back: [178, 420] },
+    arm: [[0, 318, 96, 18], [40, 347, 200, 18], [100, 366, 392, 20]]
   },
   sweat: {
     fills(side) {
@@ -71,7 +77,9 @@ const SHAPES = {
         `<path d="M146 50 Q200 ${dip} 254 50 L328 84 L366 200 L386 392 L346 400 L330 236 L322 422 Q200 430 78 422 L70 236 L54 400 L14 392 L34 200 L72 84 Z" fill="none" stroke="${ln}" stroke-width="2"/>`;
     },
     area: { front: { x: 128, y: 108, w: 144, h: 190 }, back: { x: 128, y: 84, w: 144, h: 210 } },
-    sleeve: { x: 334, y: 130, w: 28 }
+    sleeve: { x: 334, y: 130, w: 28 },
+    torso: { x: [74, 326], front: [74, 420], back: [58, 420] },
+    arm: [[0, 318, 92, 18], [40, 347, 200, 18], [100, 366, 392, 20]]
   }
 };
 
@@ -100,13 +108,10 @@ function zonesFor(productId, side) {
     { id: 'mid', name: 'نص الضهر', x: cx, y: a.y + a.h * 0.42, size: 'A4' },
     { id: 'low', name: 'تحت الضهر', x: cx, y: a.y + a.h * 0.84, size: 'A5' }
   ];
-  const s = sh.sleeve, sx = s.x + s.w / 2, sy = s.y + s.w / 2;
   return [
     { id: 'center', name: 'نص الصدر', x: cx, y: a.y + a.h * 0.36, size: 'A4' },
     { id: 'pocket', name: 'مكان الجيب', x: a.x + a.w * 0.8, y: a.y + a.h * 0.16, size: 'A6' },
-    { id: 'low', name: 'تحت', x: cx, y: a.y + a.h * 0.9, size: 'A5' },
-    { id: 'sleeveL', name: 'على الكُم', x: sx, y: sy, size: 'A6' },
-    { id: 'sleeveR', name: 'على الكُم التاني', x: 400 - sx, y: sy, size: 'A6' }
+    { id: 'low', name: 'تحت', x: cx, y: a.y + a.h * 0.9, size: 'A5' }
   ];
 }
 function printCenter(productId, side, pos) {
@@ -132,10 +137,29 @@ function onGarment(productId, side, x, y) {
   if (!silCtx) silCtx = document.createElement('canvas').getContext('2d');
   return silCache[key].some(p => silCtx.isPointInPath(p, x, y));
 }
-/* A print fits when its centre and a ring of points around it sit on the fabric. */
+/* The body without the sleeves or the hood: a sleeve print is a print of its own. */
+function onTorso(productId, side, x, y) {
+  const t = (SHAPES[productId] || SHAPES.tee).torso, ys = t[side];
+  return x >= t.x[0] && x <= t.x[1] && y >= ys[0] && y <= ys[1];
+}
+/* A print fits when its centre and a ring of points around it sit on the body. */
 function printFits(productId, side, c, size) {
   const r = size * 0.32;
-  return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dy]) => onGarment(productId, side, c.x + dx, c.y + dy));
+  return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dy]) => onTorso(productId, side, c.x + dx, c.y + dy) && onGarment(productId, side, c.x + dx, c.y + dy));
+}
+/* Move a print towards a point; at an edge it slides along instead of sticking. */
+function slidePrint(productId, side, from, to, size) {
+  return [to, { x: to.x, y: from.y }, { x: from.x, y: to.y }].find(c => printFits(productId, side, c, size)) || from;
+}
+/* The sleeve print on the flat drawing, or null when it faces the other side. */
+function sleeveBox(productId, side, pos) {
+  const shape = SHAPES[productId] || SHAPES.tee, s = shape.sleeve;
+  if (!pos || !isSpot(pos.sleeve)) return side === 'front' ? { x: s.x, y: s.y, size: s.w } : null;
+  const spot = sleeveSpot(pos), behind = sleeveBehind(spot);
+  if (behind !== (side === 'back')) return null;
+  const [x, y, half] = alongStops(shape.arm, spot.y);
+  const cx = x + Math.cos(spot.x * Math.PI / 180) * half * 0.4;
+  return { x: (behind ? 400 - cx : cx) - s.w / 2, y: y - s.w / 2, size: s.w };
 }
 function nearestZone(productId, side, c, maxDist) {
   let best = null, bd = maxDist;
@@ -256,10 +280,8 @@ function renderGarment(o) {
       printArea = `<rect class="print-area${color.light ? ' light' : ''}" x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${box.size.toFixed(1)}" height="${box.size.toFixed(1)}" rx="4"/>`;
     } else out += art;
   }
-  if (o.design && side === 'front' && pl.indexOf('sleeve') !== -1) {
-    const s = shape.sleeve;
-    out += wrapFx(designMarkup(o.design, { x: s.x, y: s.y, size: s.w }, color.light));
-  }
+  const onSleeve = o.design && pl.indexOf('sleeve') !== -1 ? sleeveBox(o.productId, side, o.pos) : null;
+  if (onSleeve) out += wrapFx(designMarkup(o.design, onSleeve, color.light));
   out += shading + printArea;
   return open + out + '</svg>';
 }

@@ -8,7 +8,8 @@ const dz = {
   methodId: 'dtf', placements: ['chest'], printSize: 'A4', qty: 1,
   design: { kind: 'library', id: 'equal' },
   scale: 1, fx: 0.5, fy: 0.2, side: 'front', tab: 'library',
-  pos: { front: null, back: null }, // print centre on each side (garment units); null = the usual spot
+  pos: { front: null, back: null, sleeve: null }, // where each print sits (print-place.js); null = the usual spot
+  part: 'front',                     // the print the arrow keys move: front, back or sleeve
   rot: 0,                            // design rotation in degrees
   text: { text: '', font: 'alex', color: 'auto' },
   upload: null,       // { url (object URL), thumb (small data URL for the cart), name }
@@ -251,8 +252,9 @@ function onDesignChange(e) {
     if (t.checked) set.add(t.value); else set.delete(t.value);
     if (!set.size) { t.checked = true; toast('لازم مكان طباعة واحد على الأقل.', 'error'); return; }
     dz.placements = cat().placements.map(p => p.id).filter(id => set.has(id));
-    if (t.checked && t.value === 'back') dz.side = 'back';
-    if (t.checked && t.value === 'chest') dz.side = 'front';
+    if (t.checked && t.value === 'back') dz.side = dz.part = 'back';
+    if (t.checked && t.value === 'chest') dz.side = dz.part = 'front';
+    if (t.checked && t.value === 'sleeve') dz.part = 'sleeve';
   }
   else if (t.name === 'txt-font') { dz.text.font = t.value; applyTextDesign(); return; }
   else if (t.name === 'txt-color') { dz.text.color = t.value; applyTextDesign(); return; }
@@ -294,40 +296,54 @@ function setDesign(d) {
 }
 
 /* ---------- move the design anywhere on the garment (mouse + touch + keyboard) ---------- */
+const PART_PLACEMENT = { front: 'chest', back: 'back', sleeve: 'sleeve' };
 let drag = null, tapStart = null;
 function svgPoint(svg, e) {
   const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
   return pt.matrixTransform(svg.getScreenCTM().inverse());
 }
-/* Put the print centred on a point of one side. Adds that side's placement if it had none (price updates). */
-function placeAt(side, pt) {
-  const want = side === 'back' ? 'back' : 'chest';
+/* The offset of a touch from the centre of the print it lands on, or null when it misses. */
+function grabPrint(hit) {
+  if (!dz.design || dz.placements.indexOf(PART_PLACEMENT[hit.side]) === -1) return null;
+  if (hit.side === 'sleeve') {
+    const c = sleeveSpot(dz.pos), x = ((hit.x - c.x + 540) % 360) - 180, y = hit.y - c.y;
+    return Math.abs(x) < 45 && Math.abs(y) < 13 ? { x, y } : null;
+  }
+  const c = printCenter(dz.productId, hit.side, dz.pos), reach = printBoxSize(dz.productId, hit.side, dz.printSize, dz.scale) * 0.6;
+  return Math.abs(hit.x - c.x) <= reach && Math.abs(hit.y - c.y) <= reach ? { x: hit.x - c.x, y: hit.y - c.y } : null;
+}
+/* Move one print towards a point, kept on its part of the piece. */
+function movePrint(part, to) {
+  const next = part === 'sleeve' ? sleeveSpot({ sleeve: to })
+    : slidePrint(dz.productId, part, printCenter(dz.productId, part, dz.pos), { x: to.x, y: to.y }, printBoxSize(dz.productId, part, dz.printSize, dz.scale));
+  dz.pos = Object.assign({}, dz.pos, { [part]: next });
+}
+/* Put the print centred on a point of one part. Adds that placement if it had none (price updates). */
+function placeAt(part, pt) {
+  const want = PART_PLACEMENT[part], sleeve = part === 'sleeve';
   const added = dz.placements.indexOf(want) === -1;
+  const fits = sleeve || printFits(dz.productId, part, pt, printBoxSize(dz.productId, part, dz.printSize, dz.scale));
+  if (!fits && !added) { toast('المكان ده قريب أوي من طرف القطعة. جرّب أقرب للنص.', 'error'); return; }
   if (added) dz.placements = cat().placements.map(x => x.id).filter(id => id === want || dz.placements.indexOf(id) !== -1);
-  dz.side = side;
-  const size = printBoxSize(dz.productId, side, dz.printSize, dz.scale);
-  if (printFits(dz.productId, side, pt, size)) dz.pos[side] = { x: pt.x, y: pt.y };
-  else if (!added) { toast('المكان ده قريب أوي من طرف القطعة. جرّب أقرب للنص.', 'error'); return; }
-  const z = smartSnap(side, true);
-  if (added) toast('ضفنا طبعة على ' + (side === 'back' ? 'الضهر' : 'الصدر') + (z ? ' (' + z.name + ')' : '') + '، والسعر اتحدّث.');
+  dz.part = part;
+  if (!sleeve) dz.side = part;
+  if (fits) movePrint(part, pt);
+  const z = sleeve ? null : smartSnap(part, true);
+  if (added) toast('ضفنا طبعة على ' + (sleeve ? 'الكُم' : part === 'back' ? 'الضهر' : 'الصدر') + (z ? ' (' + z.name + ')' : '') + '، والسعر اتحدّث.');
   else if (z) toast('اتظبط على ' + z.name + '.');
   renderDesign();
 }
-/* Smart spots: a drop near a known spot snaps to it. Small spots (pocket, sleeve, neck) shrink the print to A6. */
+/* A drop right next to a usual spot, or next to the middle line, settles on it. The print size never changes. */
 function smartSnap(side, quiet) {
   const c = dz.pos[side];
   if (!c) return null;
-  const z = nearestZone(dz.productId, side, c, 30);
-  if (!z) return null;
-  let size = dz.printSize;
-  // one print size covers every spot, so only shrink when this is the only main print (front or back)
-  const other = side === 'back' ? 'chest' : 'back';
-  if (z.size === 'A6' && dz.printSize !== 'A6' && findById(cat().printSizes, 'A6') && dz.placements.indexOf(other) === -1) size = 'A6';
-  if (!printFits(dz.productId, side, z, printBoxSize(dz.productId, side, size, dz.scale))) return null;
-  const shrunk = size !== dz.printSize;
-  dz.printSize = size;
-  dz.pos[side] = { x: z.x, y: z.y };
-  if (!quiet) toast('اتظبط على ' + z.name + (shrunk ? '، بمقاس A6 (تقدر تكبّره من خطوة 4)' : '') + '.');
+  const size = printBoxSize(dz.productId, side, dz.printSize, dz.scale);
+  const z = nearestZone(dz.productId, side, c, SNAP_UNITS);
+  const area = (SHAPES[dz.productId] || SHAPES.tee).area[side], middle = area.x + area.w / 2;
+  const to = z || (Math.abs(c.x - middle) < SNAP_UNITS / 2 ? { x: middle, y: c.y } : null);
+  if (!to || !printFits(dz.productId, side, to, size)) return null;
+  dz.pos = Object.assign({}, dz.pos, { [side]: { x: to.x, y: to.y } });
+  if (z && !quiet) toast('اتظبط على ' + z.name + '.');
   return z;
 }
 function onDragStart(e) {
@@ -348,13 +364,12 @@ function onDragStart(e) {
 function onDragMove(e) {
   if (!drag || e.pointerId !== drag.id) return;
   const p = svgPoint(drag.svg, e);
-  const c = { x: p.x - drag.off.x, y: p.y - drag.off.y };
-  if (!printFits(dz.productId, dz.side, c, printBoxSize(dz.productId, dz.side, dz.printSize, dz.scale))) return; // stays on the fabric
+  const c = slidePrint(dz.productId, dz.side, drag.c, { x: p.x - drag.off.x, y: p.y - drag.off.y }, printBoxSize(dz.productId, dz.side, dz.printSize, dz.scale)); // stays on the fabric
   drag.c = c; drag.moved = true;
   const t = `translate(${(c.x - drag.c0.x).toFixed(1)} ${(c.y - drag.c0.y).toFixed(1)})`; // transform only while dragging
   drag.el.setAttribute('transform', t);
   const pa = drag.svg.querySelector('.print-area'); if (pa) pa.setAttribute('transform', t);
-  const z = nearestZone(dz.productId, dz.side, c, 30);
+  const z = nearestZone(dz.productId, dz.side, c, SNAP_UNITS);
   $('#stage-hint').textContent = z ? 'سيبه هنا: ' + z.name : 'اسحب لأي مكان على القطعة';
 }
 function onDragEnd(e) {
@@ -366,15 +381,20 @@ function onDragEnd(e) {
   if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.id)) return;
   const d = drag; drag = null;
   if (!d.moved) { renderPreview(); return; }
-  const before = dz.printSize;
-  dz.pos[dz.side] = d.c;
+  dz.part = dz.side;
+  dz.pos = Object.assign({}, dz.pos, { [dz.side]: d.c });
   smartSnap(dz.side);
-  if (before !== dz.printSize) renderDesign(); else { renderPreview(); renderPrice(); }
+  renderPreview();
 }
 function moveBy(dx, dy) {
-  const c = printCenter(dz.productId, dz.side, dz.pos);
-  const n = { x: c.x + dx, y: c.y + dy };
-  if (printFits(dz.productId, dz.side, n, printBoxSize(dz.productId, dz.side, dz.printSize, dz.scale))) { dz.pos[dz.side] = n; renderPreview(); }
+  if (dz.part === 'sleeve' && dz.placements.indexOf('sleeve') !== -1) {
+    const s = sleeveSpot(dz.pos);
+    movePrint('sleeve', { x: s.x - dx, y: s.y + dy / 3 });   // around and along the arm
+  } else {
+    const c = printCenter(dz.productId, dz.side, dz.pos);
+    movePrint(dz.side, { x: c.x + dx, y: c.y + dy });
+  }
+  renderPreview();
 }
 function onDesignKey(e) {
   if (!e.target.closest || !e.target.closest('#dz-design-el, #dz-stage')) return;
@@ -644,7 +664,7 @@ function bindDesign() {
   $('#ai-btn').addEventListener('click', onAiGenerate);
   $('#dz-scale').addEventListener('input', e => { dz.scale = clamp(Number(e.target.value) / 100, 0.5, 1); renderPreview(); });
   $('#dz-rot').addEventListener('input', e => { dz.rot = clamp(Number(e.target.value) || 0, -45, 45); renderPreview(); });
-  $$('[data-view-side]').forEach(b => b.addEventListener('click', () => { dz.side = b.dataset.viewSide; renderPreview(); if (garment3d) garment3d.face(dz.side); }));
+  $$('[data-view-side]').forEach(b => b.addEventListener('click', () => { dz.side = dz.part = b.dataset.viewSide; renderPreview(); if (garment3d) garment3d.face(dz.side); }));
   const host = $('#dz-svg-host');
   host.addEventListener('pointerdown', onDragStart);
   host.addEventListener('pointermove', onDragMove);

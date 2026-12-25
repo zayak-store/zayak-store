@@ -28,14 +28,30 @@ function photoHoodie(colorId, designId) {
 }
 
 /* A customer's own piece on the photographed hoodie: the print keeps its size, place, angle and method look.
-   Each view says how garment units (js/garment.js) land on the 760 x 732 photo: scale, and the photo point of one garment point. */
+   Each view says how garment units (js/garment.js) land on the 760 x 732 photo: the size of a print, how far sideways one unit is,
+   and which photo height each garment height falls on (collar, chest, pocket and hem sit differently on a photographed piece). */
 const PHOTO_W = 760, PHOTO_H = 732;
 const PHOTO_VIEWS = {
-  front: { scale: 1.908, unit: { x: 200, y: 171.9 }, at: { x: 380, y: 333 }, floor: 445 },   // an A4 chest print fills .ph-print; floor = top of the pocket
-  back: { scale: 1.28, unit: { x: 128, y: 190 }, at: { x: 285, y: 246 }, floor: PHOTO_H }    // measured by app/scripts/hoodie-back.ts
+  front: { scale: 1.908, across: 1.6, down: [[92, 180], [171.9, 333], [290, 445], [422, 640]], floor: 445 },   // an A4 chest print fills .ph-print; floor = top of the pocket
+  back: { scale: 1.28, across: 1.28, down: [[176, 228], [190, 246], [360, 464], [422, 667]], floor: PHOTO_H }   // measured by app/scripts/hoodie-back.ts
 };
 const PHOTO_SLEEVES = [{ x: 648, y: 345, turn: -14 }, { x: 112, y: 345, turn: 14 }];
+const PHOTO_ARM = [[0, 604, 205, 30], [40, 640, 372, 38], [80, 680, 560, 46], [100, 694, 660, 48]];   // the sleeve on the right of the photo: way, x, y, half width
 const PHOTO_SLEEVE_SIZE = 58;
+/* Both sleeve prints on one photo; none when they face the other way. The back photo is a picture of the 3D piece, so its arms are known exactly. */
+const BACK_PHOTO = { perMetre: 800, top: 246, topY: BACK_3D.y + BACK_3D.h / 2 };
+function photoSleeves(side, pos) {
+  const placed = !!pos && isSpot(pos.sleeve), spot = sleeveSpot(pos), behind = placed && sleeveBehind(spot);
+  if (behind !== (side === 'back')) return [];
+  if (!placed) return PHOTO_SLEEVES;
+  const outward = Math.cos(spot.x * Math.PI / 180);
+  if (behind) {
+    const [x, y] = armFrame(spot.y, 1).at, px = (x + outward * 0.03) * BACK_PHOTO.perMetre, py = BACK_PHOTO.top + (BACK_PHOTO.topY - y) * BACK_PHOTO.perMetre;
+    return [{ x: PHOTO_W / 2 + px, y: py, turn: -14 }, { x: PHOTO_W / 2 - px, y: py, turn: 14 }];
+  }
+  const [mid, y, half] = alongStops(PHOTO_ARM, spot.y), x = mid + outward * half * 0.35;
+  return [{ x, y, turn: -14 }, { x: PHOTO_W - x, y, turn: 14 }];
+}
 
 function photoPiece({ config, design, layout }) {
   const { productId, colorId, printSize, methodId } = config, placed = config.placements || [];
@@ -49,13 +65,12 @@ function photoPiece({ config, design, layout }) {
   };
   let art = '';
   if (design && placed.indexOf(side === 'back' ? 'back' : 'chest') !== -1) {
-    const box = boxAt(productId, side, printSize, scale, printCenter(productId, side, pos));
-    const size = box.size * view.scale, moved = pos && pos[side];
-    const x = view.at.x + (box.x - view.unit.x) * view.scale, y = view.at.y + (box.y - view.unit.y) * view.scale;
+    const center = printCenter(productId, side, pos), size = printBoxSize(productId, side, printSize, scale) * view.scale, moved = pos && pos[side];
+    const x = PHOTO_W / 2 + (center.x - 200) * view.across - size / 2, y = alongStops(view.down, center.y)[0] - size / 2;
     art += onPhoto({ x, y: moved ? y : Math.min(y, view.floor - size), size }, rot);
   }
-  if (design && side === 'front' && placed.indexOf('sleeve') !== -1) {
-    art += PHOTO_SLEEVES.map(s => onPhoto({ x: s.x - PHOTO_SLEEVE_SIZE / 2, y: s.y - PHOTO_SLEEVE_SIZE / 2, size: PHOTO_SLEEVE_SIZE }, s.turn)).join('');
+  if (design && placed.indexOf('sleeve') !== -1) {
+    art += photoSleeves(side, pos).map(s => onPhoto({ x: s.x - PHOTO_SLEEVE_SIZE / 2, y: s.y - PHOTO_SLEEVE_SIZE / 2, size: PHOTO_SLEEVE_SIZE }, s.turn)).join('');
   }
   const id = nextGid(), filter = printFilterDef(id, methodId, 1);
   const photo = side === 'back' ? `assets/hoodie/back-${colorId}.webp?v=${IMAGE_VERSION}` : hoodiePhoto(colorId);

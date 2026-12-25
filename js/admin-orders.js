@@ -45,7 +45,8 @@ function orderPreview(it) {
 function orderItemText(it) {
   const places = it.config.placements.map(id => { const x = findById(cat().placements, id); return x ? x.name : id; }).join(' + ');
   return [it.name + ' × ' + it.qty, it.print.fabric, it.color, 'مقاس ' + it.size,
-    (it.print.method || '') + ' على ' + places + ' ' + (it.config.printSize || ''), designLabel(it.design)].filter(Boolean).join(' · ');
+    (it.print.method || '') + ' على ' + places + ' ' + (it.config.printSize || ''), designLabel(it.design),
+    it.config.placements.indexOf('sleeve') !== -1 ? sleeveNote(it.layout) : ''].filter(Boolean).join(' · ');
 }
 function orderFileLink(it) {
   if (it.design.kind !== 'upload') return '';

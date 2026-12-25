@@ -50,7 +50,7 @@ function designImage(design, light) {
 }
 /* Paint one print: method look (foam raised, embroidery stitched...) via canvas shadows + a stitch pattern. */
 async function paintPrint(ctx, src, design, light, method, box, rot) {
-  const S = Math.max(64, Math.round(box.size * 2.6));
+  const S = Math.min(1024, Math.max(64, Math.round(box.size * 2.6)));
   const t = document.createElement('canvas'); t.width = S; t.height = S;
   const tc = t.getContext('2d');
   if (src && src.text) {
@@ -61,6 +61,8 @@ async function paintPrint(ctx, src, design, light, method, box, rot) {
     const fs = Math.max(28, Math.min(170, Math.floor(390 / Math.max(1, text.length * 0.56)))) * S / 400;
     try { await document.fonts.load(font.weight + ' 40px ' + font.family); } catch (e) { /* system font fallback */ }
     tc.font = `${font.weight} ${fs}px ${font.family}`;
+    const wide = tc.measureText(text).width;
+    if (wide > S * 0.98) tc.font = `${font.weight} ${fs * S * 0.98 / wide}px ${font.family}`;   // wide letters shrink instead of being cut
     tc.textAlign = 'center'; tc.textBaseline = 'middle'; tc.direction = 'rtl';
     tc.fillStyle = col && col.hex ? col.hex : printInk(light).p;
     tc.fillText(text, S / 2, S / 2);
@@ -392,28 +394,22 @@ function init3dDesigner() {
   try {
     garment3d = new (typeof GarmentGLB !== "undefined" && THREE.GLTFLoader ? GarmentGLB : Garment3D)(host, {
       interactive: true,
-      // grabbing the print? returns the offset from its centre, else null (then the drag spins the garment)
+      // grabbing a print? returns the offset from its centre, else null (then the drag spins the garment)
       onGrab(hit, probe) {
-        const want = hit.side === 'back' ? 'back' : 'chest';
-        if (dz.placements.indexOf(want) === -1 || !dz.design) return null;
-        const c = printCenter(dz.productId, hit.side, dz.pos);
-        const size = printBoxSize(dz.productId, hit.side, dz.printSize, dz.scale);
-        if (Math.abs(hit.x - c.x) > size * 0.6 || Math.abs(hit.y - c.y) > size * 0.6) return null;
-        if (!probe) dz.side = hit.side;
-        return { x: hit.x - c.x, y: hit.y - c.y };
+        const off = grabPrint(hit);
+        if (off && !probe) { dz.part = hit.side; if (hit.side !== 'sleeve') dz.side = hit.side; }
+        return off;
       },
       onMove(p) {
-        if (!printFits(dz.productId, p.side, p, printBoxSize(dz.productId, p.side, dz.printSize, dz.scale))) return;
-        dz.pos[p.side] = { x: p.x, y: p.y };
-        const z = nearestZone(dz.productId, p.side, p, 30);
+        movePrint(p.side, p);
+        const z = p.side === 'sleeve' ? null : nearestZone(dz.productId, p.side, dz.pos[p.side], SNAP_UNITS);
         $('#stage-hint').textContent = z ? 'سيبه هنا: ' + z.name : 'اسحب لأي مكان على القطعة';
         if (!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; garment3d.repaint(dzLook(), p.side); });
       },
       onDrop(moved) {
         if (!moved) return;
-        const before = dz.printSize;
-        smartSnap(dz.side);
-        if (before !== dz.printSize) renderDesign(); else { renderPreview(); renderPrice(); }
+        if (dz.part !== 'sleeve') smartSnap(dz.part);
+        renderPreview();
       },
       onTap(hit) { placeAt(hit.side, hit); },
       onFace(side) {
