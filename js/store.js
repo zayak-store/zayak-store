@@ -28,9 +28,15 @@ function photoHoodie(colorId, designId) {
 }
 
 /* ---------- ready designs: one card, used on the home page and in the store ---------- */
-const READY_ON_HOME = 8;
+const READY_ON_HOME = 12;
 /* The designs we lead with, on the colour each one looks best on. */
-const FEATURED = { ar01: 'black', art01: 'burgundy', en01: 'offwhite', ar07: 'olive', art08: 'black', g04: 'burgundy', art22: 'olive', g07: 'offwhite' };
+const FEATURED = {
+  own01: 'black', ar01: 'burgundy', own07: 'black', own02: 'offwhite',
+  en01: 'olive', own04: 'black', own05: 'offwhite', art01: 'burgundy',
+  own03: 'olive', own06: 'black', g04: 'burgundy', art08: 'black',
+  ar07: 'olive', art22: 'olive', g07: 'offwhite',
+  xmassanta: 'black', xmasdeer: 'offwhite', xmasmerry: 'olive', xmashoho: 'black'
+};
 const READY_PIECES = ['hoodie', 'slim'];
 const DESIGN_SETS = [
   { id: 'all', name: 'الكل' }, { id: 'xmas', name: 'كريسماس' }, { id: 'youth', name: 'شبابي' },

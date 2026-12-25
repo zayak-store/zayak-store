@@ -20,7 +20,7 @@ function homeRailItems() {
   const own = colorsOfProduct('hoodie');   // only the colours this piece is sold in
   const shown = homeDesigns().map(d => d.id);   // already in the grid above
   return readyDesigns('all').filter(d => shown.indexOf(d.id) === -1).slice(0, RAIL_DESIGNS).map((d, i) => {
-    const color = own[i % own.length] || cat().colors[0];
+    const color = own.find(c => c.id === FEATURED[d.id]) || own[i % own.length] || cat().colors[0];
     const price = computePrice(quickConfig('hoodie', color.id, 'L'), cat(), store.offers);
     return { name: d.name, tag: fmt(price.unit), picture: photoHoodie(color.id, d.id),
       data: `data-rail-design="${d.id}" data-rail-color="${color.id}"` };
@@ -78,6 +78,7 @@ function railSheetHtml() {
   return `<div class="rail-sheet"><div class="rail-big">${photoHoodie(color.id, designId)}</div>
     <div class="rail-info"><p class="price num">${priceHtml(price)}</p>
     <p class="muted">${esc(F(quickConfig(productId, color.id, railPick.size).fabricId).name)} · طباعة DTF على الصدر</p>
+    ${libById(designId).texture ? '<p class="hint">الشكل البارز ده مرسوم: الطبعة نفسها ناعمة، مش تطريز.</p>' : ''}
     ${fits.length > 1 ? `<div class="pick-label">القصّة</div><div class="chips rail-sizes" role="group" aria-label="القصّة">${fits.map(id =>
       `<button type="button" data-rail-fit="${id}" aria-pressed="${id === productId}">${esc(P(id).name)}</button>`).join('')}</div>` : ''}
     ${productId === 'slim' ? '<p class="hint">الصورة للون والتصميم. السليم أضيق من اللي في الصورة.</p>' : ''}

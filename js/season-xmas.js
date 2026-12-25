@@ -33,8 +33,8 @@
   activeSeasons.add('xmas'); // the designs live in core.js
   if (typeof HERO_FRAMES !== 'undefined') {
     HERO_FRAMES.unshift(
-      { c: 'black', d: 'xmashat' },
-      { c: 'burgundy', d: 'xmasflake' }
+      { c: 'black', d: 'xmassanta' },
+      { c: 'burgundy', d: 'xmasdeer' }
     );
   }
 
@@ -65,7 +65,7 @@
   }
 
   /* The season's designs on real hoodies; pressing one opens its sizes. */
-  const GIFTS = [['black', 'xmashat'], ['burgundy', 'xmasflake'], ['offwhite', 'xmastree']];
+  const GIFTS = [['black', 'xmassanta'], ['offwhite', 'xmasdeer'], ['olive', 'xmasmerry']];
   function addBanner() {
     const anchor = document.getElementById('assure');
     if (!anchor) return;

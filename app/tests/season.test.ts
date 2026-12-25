@@ -1,18 +1,18 @@
 // Seasonal designs: always drawable and orderable, only offered while their season is on.
 import type { PGlite } from '@electric-sql/pglite'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createContext, runInContext } from 'node:vm'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { createDb, loadScripts, plain, roles } from './helpers'
 
 const read = (name: string) => readFileSync(new URL(`../../js/${name}`, import.meta.url), 'utf8')
-const XMAS = ['xmasflake', 'xmashat', 'xmastree', 'xmasgreet'] // library order
+const XMAS = ['xmassanta', 'xmasdeer', 'xmasmerry', 'xmashoho', 'xmasflake', 'xmashat', 'xmastree', 'xmasgreet'] // library order
 
 /** core.js reads `window` while loading, so it gets an empty one. */
 function loadCore(): any {
   const sandbox = createContext({ window: {} })
   runInContext(`${read('pure.js')}\n${read('designs.js')}
-${read('designs-art.js')}\n${read('core.js')}
+${read('designs-art.js')}\n${read('designs-own.js')}\n${read('core.js')}
     globalThis.api = { LIB, libById, libShown, activeSeasons }`, sandbox)
   return (sandbox as any).api
 }
@@ -36,6 +36,18 @@ describe('seasonal designs in the library', () => {
     const ids = shownIds(core)
     expect(ids.slice(0, XMAS.length)).toEqual(XMAS)
     expect(ids).toHaveLength(core.LIB.length)
+  })
+})
+
+describe('print shop designs', () => {
+  const own = loadCore().LIB.filter((d: any) => /^own\d+$|^xmas(santa|deer|merry|hoho)$/.test(d.id))
+
+  test('each has a picture for dark and for light garments', () => {
+    expect(own).toHaveLength(11)
+    for (const d of own) for (const ink of ['#FFFFFF', '#0B0B0C']) {
+      const file = /href="([^"]+)"/.exec(d.svg(ink))![1]
+      expect(existsSync(new URL(`../../${file}`, import.meta.url)), file).toBe(true)
+    }
   })
 })
 
