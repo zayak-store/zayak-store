@@ -6,12 +6,11 @@
    (asked for on WhatsApp until they have prices and stock).
    ===================================================================== */
 const HUNG_CLOTHES = [
-  { image: 'burgundy', name: 'هودي نبيتي' }, { image: 'teal', name: 'هودي أخضر بترولي' },
-  { image: 'light-blue', name: 'هودي لبني' }, { image: 'brown', name: 'هودي بني' },
+  { image: 'burgundy', name: 'هودي نبيتي' }, { image: 'petrol', name: 'هودي أخضر بترولي' },
+  { image: 'babyblue', name: 'هودي لبني' }, { image: 'brown', name: 'هودي بني' },
   { image: 'charcoal', name: 'هودي رمادي غامق' }
 ];
 const RAIL_DESIGNS = 18;
-const railPhoto = name => `assets/rail/${name}.webp?v=${IMAGE_VERSION}`;
 const HANGER_SVG = '<svg class="hook" viewBox="0 0 80 44" aria-hidden="true"><path d="M40 20c0-5 7-5 7-11a7 7 0 0 0-14 0M40 20L6 38q-3 4 2 4h64q5 0 2-4z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let railPick = null;   // the piece open in the sheet: { kind, productId, designId, colorId, index, size }
 
@@ -28,7 +27,7 @@ function homeRailItems() {
 }
 const clothesRailItems = () => HUNG_CLOTHES.map((item, i) => ({
   name: item.name, tag: 'اسأل على واتساب',
-  picture: `<img src="${railPhoto(item.image)}" alt="" width="520" height="720" decoding="async">`,   // turned side-on, a lazy picture is never fetched
+  picture: `<span class="ph"><img src="${hoodiePhoto(item.image)}" alt="" width="760" height="732" decoding="async"></span>`,
   data: `data-rail-clothes="${i}"`
 }));
 
@@ -67,7 +66,7 @@ function railSheetHtml() {
   if (railPick.kind === 'clothes') {
     const item = HUNG_CLOTHES[railPick.index];
     const href = whatsappLink('أهلاً زيّك، عايز ' + item.name + ' الجاهز مقاس ' + railPick.size + '.');
-    return `<div class="rail-sheet"><div class="rail-big"><img src="${railPhoto(item.image)}" alt="${esc(item.name)}"></div>
+    return `<div class="rail-sheet"><div class="rail-big"><span class="ph"><img src="${hoodiePhoto(item.image)}" alt="${esc(item.name)}" width="760" height="732"></span></div>
       <div class="rail-info"><p class="muted">قطعة جاهزة من غير طباعة. السعر والمقاسات المتاحة بنأكدهم على واتساب.</p>
       ${sizeButtons()}
       ${href ? `<a class="btn btn-volt btn-block" href="${esc(href)}" target="_blank" rel="noopener">اطلبه على واتساب</a>` : ''}</div></div>`;

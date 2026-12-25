@@ -149,6 +149,18 @@ html[dir="rtl"] .hero-motto { text-align: right; }
 html[dir="ltr"] .rail-tools { justify-content: flex-end; }
 .rail-section .rail-tools { margin-top: -68px; }
 @media (hover: none) { .rail { --tilt: 44deg; } }
+/* the few ready-made pieces hang spread out, facing the visitor */
+#store-rail .rail { --tilt: 14deg; }
+#store-rail .hanger, #store-rail .hanger:hover, #store-rail .hanger:focus-visible { flex-basis: 200px; }
+#store-rail .hanger { height: 326px; }
+#store-rail .turn { width: 204px; }
+#store-rail .swing::after { top: 284px; width: 150px; }
+#store-rail .rail-tag { top: 268px; }
+@media (min-width: 1280px) { #store-rail .rail-tools { display: none; } }   /* all of them fit: nothing to slide */
+#store-rail .hook { transform: translateX(-50%) scaleX(.95); }
+#store-rail .turn { filter: drop-shadow(0 14px 14px rgba(11,11,12,.2)); }
+#store-rail .turn .ph img { filter: none; }
+#store-rail .hanger:hover .turn, #store-rail .hanger:focus-visible .turn { filter: drop-shadow(0 22px 18px rgba(11,11,12,.3)); }
 .fx-panel { border: 0; background: none; padding: 0; }
 .fx-swatch { border-radius: var(--radius-m); }
 html[dir="rtl"] .fx-info h3, html[dir="rtl"] .footer .motto, html[dir="rtl"] .footer [lang="en"] { text-align: right; }

@@ -179,7 +179,7 @@ describe.skipIf(!browserPath)('the store in a browser', { timeout: 60_000 }, () 
     await open('#store')
     await page.waitFor('document.querySelector(".clothes-card img")')
     const broken = await page.run<string[]>(`(async () => {
-      const urls = [...READY_CLOTHES.map(c => 'assets/ready/' + c.image + '.webp'), ...HUNG_CLOTHES.map(c => railPhoto(c.image)), ...cat().colors.filter(c => PHOTO_COLORS.indexOf(c.id) !== -1).map(c => hoodiePhoto(c.id))]
+      const urls = [...READY_CLOTHES.map(c => 'assets/ready/' + c.image + '.webp'), ...HUNG_CLOTHES.map(c => hoodiePhoto(c.image)), ...cat().colors.filter(c => PHOTO_COLORS.indexOf(c.id) !== -1).map(c => hoodiePhoto(c.id))]
       const results = await Promise.all(urls.map(u => new Promise(done => { const i = new Image(); i.onload = () => done(''); i.onerror = () => done(u); i.src = u })))
       return results.filter(Boolean)
     })()`)
