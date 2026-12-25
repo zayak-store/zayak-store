@@ -125,6 +125,7 @@ function redrawWithNewCatalog() {
   renderHeroSwatches();
   markHeroSwatches();
   initContact();
+  renderWork();
   if (currentView === 'admin') renderAdmin();
   if (drawerIsOpen() && drawerView === 'checkout') renderCheckoutTotals();
 }

@@ -5,6 +5,8 @@ function init() {
   renderCats();
   renderFx(false);
   renderReady();
+  renderWork();
+  bindWorkClip();
   renderB2B();
   bindGlobal();
   bindDesign();

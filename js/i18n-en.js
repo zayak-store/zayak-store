@@ -7,6 +7,7 @@
 window.ZAYAK_EN = {
   colors: ['أبيض', 'أسود', 'فسفوري', 'برتقاني', 'أوف وايت', 'رمادي', 'كحلي', 'زيتي', 'بيج', 'نبيتي', 'أحمر', 'بترولي', 'برجندي', 'بني', 'بيبي بلو', 'شانيه'],
   patterns: [
+    ['عايز زيها: {}', 'I want one like it: {}'],
     ['+{} ج.م للطبعة A4', '+EGP {} per A4 print'],
     ['{}، شوف المقاسات والألوان', '{}, see sizes and colours'],
     ['هودي بتصميمك من {}', 'A hoodie with your design from {}'],
@@ -282,6 +283,12 @@ window.ZAYAK_EN = {
     'طبعة ملونة بالتفاصيل، تنفع لأي صورة وأي لون قماش.': 'Detailed colour print for any image on any fabric colour.', 'طبعة مطاطية ناعمة، حلوة للوجوهات والكلام.': 'Soft rubbery print, great for logos and words.', 'ألوان سادة مقصوصة، حادة ولامعة. للنص والأشكال البسيطة.': 'Cut solid colours, crisp and glossy, for text and simple shapes.', 'طبعة بارزة بتحسها بإيدك، شكلها ثلاثي الأبعاد.': 'A raised 3D print you can feel.', 'الحبر بيدخل جوه القماش فمش بيتقشر. للبوليستر الفاتح بس.': 'Ink soaks into the fabric so it never peels. Light polyester only.', 'أرخص طريقة للكميات الكبيرة، ألوان قوية وتعيش.': 'The cheapest way for large runs, strong lasting colour.', 'خيط متطرز على القماش، شكل فخم للّوجو والنص.': 'Stitched thread, a premium look for logos and text.',
     'القاهرة الكبرى': 'Greater Cairo', 'الدلتا والقناة': 'Delta & Canal', 'الصعيد': 'Upper Egypt', 'المحافظات الحدودية': 'Border governorates',
     'الكود ده مش موجود. اتأكد من الحروف.': 'That code does not exist. Check the letters.', 'الكود ده متوقف دلوقتي.': 'This code is paused.', 'الكود ده خلص عدد مرات استخدامه.': 'This code has been fully used.', 'منتج معيّن': 'a specific product', 'التطريز للّوجو والنص بس.': 'Embroidery is for logos and text only.', 'مش متاحة دلوقتي.': 'Not available now.', 'السبليميشن محتاج خامة بوليستر.': 'Sublimation needs polyester.', 'السبليميشن بيطلع على الألوان الفاتحة بس.': 'Sublimation works on light colours only.',
+    // real work
+    'من شغلنا': 'Our real work', 'قطع طبعناها بإيدينا. عجبتك واحدة؟ ابعتلنا على واتساب.': 'Pieces we printed ourselves. Like one? Message us on WhatsApp.',
+    'من الورشة': 'In the workshop', 'بنقص الطبعة ونكبسها على القماش.': 'We cut the print and press it onto the fabric.', 'فيديو من الورشة: قص الطبعة وكبسها على القماش': 'Workshop video: cutting the print and pressing it onto fabric',
+    'شغّل الفيديو': 'Play the video', 'وقّف الفيديو': 'Pause the video', 'عايز زيها': 'I want one like it',
+    'هودي بابا نويل، طبعة على الضهر': 'Santa hoodie, printed on the back', 'مج الغزال': 'Reindeer mug', 'هودي الغزال، طبعة على الصدر': 'Reindeer hoodie, printed on the chest', 'مقلمة قماش HO HO HO': 'HO HO HO fabric pouch', 'مج Believe': 'Believe mug',
+    'طبعات كريسماس عليها اسم خدمة الكوتشينج': 'Christmas prints with the name of a coaching group', 'من شغلنا: طبعات «خدمة الكوتشينج» لعيد الميلاد 2027.': 'Our work: Christmas 2027 prints for a coaching group.',
     // Christmas
     'يوم واحد': '1 day', 'يومين': '2 days', 'ميري كريسماس! كل سنة وانت طيب': 'Merry Christmas!', 'عيد ميلاد مجيد! كل سنة وانت طيب': 'Merry Christmas!', 'زيّك': 'ZAYAK',
     'هدية محدش هيجيب زيها: هودي أو تيشرت باسم صاحبه أو بتصميمك إنت.': 'A gift nobody else will bring: a hoodie or tee with their name or your own design.', 'صمّم هديتك': 'Design your gift', 'تصميمات الكريسماس': 'Christmas designs', 'عرض الكريسماس': 'Christmas offer',

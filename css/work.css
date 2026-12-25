@@ -1,0 +1,17 @@
+/* Real pieces we printed: six equal tiles, the first one is a silent workshop clip. */
+.work-lead { margin: -12px 0 24px; color: var(--muted); max-width: 34em; }
+.work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 10px; list-style: none; margin: 0; padding: 0; }
+.work-grid li { min-width: 0; }
+.work-pic { position: relative; display: block; background: var(--surface-2); border-radius: var(--radius-s); overflow: hidden; }
+.work-pic img, .work-pic video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+.work-play { position: absolute; inset-block-end: 10px; inset-inline-end: 10px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(11,11,12,.72); color: #fff; }
+.work-play svg { width: 18px; height: 18px; fill: currentColor; }
+.work-play .pause, .work-play[aria-pressed="true"] .play { display: none; }
+.work-play[aria-pressed="true"] .pause { display: block; }
+.work-grid h3 { margin-top: 10px; font-size: 16px; font-weight: 600; font-family: var(--font-body); }
+.work-ask { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.work-note { color: var(--muted); font-size: 14px; padding-top: 8px; }
+.team-proof { margin: 24px 0 0; max-width: 460px; }
+.team-proof img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius-s); }
+.team-proof figcaption { padding-top: 10px; font-size: 14px; color: var(--muted); }
+@media (min-width: 760px) { .work-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 20px; } .work-grid h3 { font-size: 18px; } }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- language first, so English pages never flash Arabic -->
 <script src="js/i18n.js?v=11"></script>
-<script src="js/i18n-en.js?v=14"></script>
+<script src="js/i18n-en.js?v=15"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FAFAF6">
@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="css/rail.css?v=12">
 <link rel="stylesheet" href="css/mobile.css?v=11">
 <link rel="stylesheet" href="css/look.css?v=1">
+<link rel="stylesheet" href="css/work.css?v=1">
 <link rel="stylesheet" href="css/season-xmas.css?v=12">
 </head>
 <body>
@@ -128,6 +129,23 @@
     <div class="ready-grid" id="ready-grid"></div>
   </section>
 
+  <section class="section wrap" id="work" aria-labelledby="work-title" tabindex="-1">
+    <div class="section-head">
+      <h2 class="section-title" id="work-title">من شغلنا</h2>
+    </div>
+    <p class="work-lead">قطع طبعناها بإيدينا. عجبتك واحدة؟ ابعتلنا على واتساب.</p>
+    <ul class="work-grid" id="work-grid">
+      <li id="work-clip">
+        <div class="work-pic">
+          <video id="work-video" src="assets/work/workshop.mp4?v=1" poster="assets/work/workshop.webp?v=1" width="720" height="900" muted loop playsinline preload="none" aria-label="فيديو من الورشة: قص الطبعة وكبسها على القماش"></video>
+          <button type="button" class="work-play" id="work-play" aria-pressed="false" aria-label="شغّل الفيديو"><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+        </div>
+        <h3>من الورشة</h3>
+        <p class="work-note">بنقص الطبعة ونكبسها على القماش.</p>
+      </li>
+    </ul>
+  </section>
+
   <section class="section wrap" id="shop" aria-labelledby="cat-title" tabindex="-1">
     <div class="section-head">
       <h2 class="section-title" id="cat-title">قصّتين، واختار راحتك</h2>
@@ -194,6 +212,7 @@
       <div class="b2b-copy">
         <h2 class="section-title" id="b2b-title">لبس واحد لفريقك كله</h2>
         <p>شركة، تيم، تخرّج أو إيفنت: لوجو واحد على كل القطع، بمقاسات مختلفة، وبنراجع معاك التصميم قبل الطباعة.</p>
+        <figure class="team-proof"><img src="assets/work/group-roll.webp?v=1" alt="طبعات كريسماس عليها اسم خدمة الكوتشينج" width="860" height="730" loading="lazy" decoding="async"><figcaption>من شغلنا: طبعات «خدمة الكوتشينج» لعيد الميلاد 2027.</figcaption></figure>
       </div>
       <div class="calc">
         <label for="b2b-range">محتاج كام قطعة؟</label>
@@ -454,6 +473,7 @@
 <script src="js/ui.js?v=11"></script>
 <script src="js/home.js?v=14"></script>
 <script src="js/pages.js?v=12"></script>
+<script src="js/work.js?v=1"></script>
 <script src="js/store.js?v=102"></script>
 <script src="js/rail.js?v=103"></script>
 <script src="js/account.js?v=11"></script>
@@ -465,8 +485,8 @@
 <script src="js/garment3d.js?v=12"></script>
 <script src="js/garment-glb.js?v=5"></script>
 <script src="js/api.js?v=11"></script>
-<script src="js/remote.js?v=11"></script>
+<script src="js/remote.js?v=12"></script>
 <script src="js/season-xmas.js?v=11"></script>
-<script src="js/main.js?v=11"></script>
+<script src="js/main.js?v=12"></script>
 </body>
 </html>
